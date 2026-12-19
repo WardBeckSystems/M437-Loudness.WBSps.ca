@@ -92,6 +92,8 @@
 .hud-chk-m { accent-color: #f97316; }
 .hud-chk-s { accent-color: #c084fc; }
 .hud-chk-i { accent-color: #34d399; }
+.hud-chk-mark { accent-color: #10b981; }
+.hud-val-mark { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .hud-row.trace-off {
   opacity: 0.42;

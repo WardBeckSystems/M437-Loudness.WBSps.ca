@@ -5,6 +5,8 @@
  * Why: the markup is long. A separate file keeps it out of the code. Used by: init-canvas.ts.
  */
 
+import { markRowsHtml } from './mark-parts';
+
 /** The scope's HTML. Why: initCanvas puts it into the container after the VU module. */
 export const DBFS_TEMPLATE = `
       <div class="dbfs-inner" style="position:relative;width:100%;height:100%;flex:1;display:flex;flex-direction:column;background:var(--dbfs-bg, #07090c);overflow:hidden;user-select:none;">
@@ -89,6 +91,7 @@ export const DBFS_TEMPLATE = `
                 <div class="hud-row hud-max"><span class="hud-label-max">MAX:</span> <span id="hudMax">L -INF | R -INF</span></div>
                 <div class="hud-row hud-clip" id="hudClipRow" style="display:none;"><span class="hud-label-clip">CLIPS:</span> <span id="hudClips">0</span></div>
               </div>
+              ${markRowsHtml()}
             </div>
           </div>
         </div>

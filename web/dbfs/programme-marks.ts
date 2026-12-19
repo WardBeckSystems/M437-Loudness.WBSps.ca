@@ -23,6 +23,7 @@ import type { ScopeLayout } from './layout';
 import { isWarpedMode } from './time-modes';
 import { programme, meterName } from '../programme';
 import { phaseBand } from './phase-plot';
+import { markOn, showMark } from './mark-parts';
 
 const SPEECH = 'rgba(16, 185, 129, 0.55)';
 const GREEN = '#10b981', RED = '#ef4444', GREY = 'rgba(160, 160, 160, 0.7)';
@@ -96,13 +97,14 @@ export function drawProgrammeMarks(v: DbfsView, ctx: CanvasRenderingContext2D, L
 
   // Where someone spoke: a band along the foot of the plot.
   ctx.fillStyle = SPEECH;
-  for (const [a, e] of p.marks) {
+  if (markOn('speech')) for (const [a, e] of p.marks) {
     if (old(e)) continue;
     const x1 = xOf(a), x0 = xOf(e);
     ctx.fillRect(Math.min(x0, x1), padT + plotH - bandH, Math.max(1, Math.abs(x1 - x0)), bandH);
   }
 
-  // The PROGRAMME trace.
+  // The PROGRAMME trace (ON THE CHART ▸ PROG TRACE).
+  if (markOn('trace')) {
   ctx.strokeStyle = v.PAL.textCyan ?? '#ffffff';
   ctx.lineWidth = 1.5 * dpr;
   ctx.beginPath();
@@ -114,10 +116,12 @@ export function drawProgrammeMarks(v: DbfsView, ctx: CanvasRenderingContext2D, L
     pen = true;
   }
   ctx.stroke();
+  }
 
-  // The dialnorm line and its lamp.
+  // The dialnorm line and its lamp (ON THE CHART ▸ DN LINE).
   const col = p.agree === null ? GREY : p.agree ? GREEN : RED;
-  const y = Math.round(dbToY(-p.dialnorm)) + 0.5;
+  const y = markOn('line') ? Math.round(dbToY(-p.dialnorm)) + 0.5 : -1;
+  if (y >= 0) {
   ctx.strokeStyle = col;
   ctx.lineWidth = dpr;
   ctx.setLineDash([6 * dpr, 4 * dpr]);
@@ -128,6 +132,7 @@ export function drawProgrammeMarks(v: DbfsView, ctx: CanvasRenderingContext2D, L
   ctx.stroke();
   ctx.setLineDash([]);
   ctx.globalAlpha = 1;
+  }
   ctx.restore();
   drawLabel(v, ctx, L, p);
 }
@@ -139,6 +144,19 @@ function drawLabel(v: DbfsView, ctx: CanvasRenderingContext2D, L: ScopeLayout, p
   const lkfs = tap ?? chartIntegrated(v);
   const col = p?.agree == null ? GREY : p.agree ? GREEN : RED;
   const px = Math.round(Math.max(10, Math.min(14, plotH / dpr / 28)) * dpr);
-  const c = label(readingText(lkfs, tap !== null && !!p?.gated, p?.dialnorm ?? null, tap !== null ? p?.buildup : null, meterName()), col, px, dpr);
+  // each part of the label a row of ON THE CHART (mark-parts.ts): its value there always, on the label while checked
+  const gated = tap !== null && !!p?.gated, dn = p?.dialnorm ?? null, buildup = tap !== null ? p?.buildup : null;
+  const name = meterName();
+  const reading = `${gated ? 'PROGRAMME' : 'FULL MIX'} ${lkfs === null ? '--.-' : lkfs.toFixed(1).replace('-', '−')}`;
+  const dnText = `DN ${dn ?? '--'}`;
+  const dmxText = buildup == null ? '' : `DMX ${buildup >= 0 ? '+' : '−'}${Math.abs(buildup).toFixed(1)}`;
+  showMark('name', name || '--'); showMark('reading', reading); showMark('dn', dnText); showMark('dmx', dmxText || '--');
+  showMark('line', p ? `−${p.dialnorm} ${p.agree === null ? 'WAIT' : p.agree ? 'AGREES' : 'OFF'}` : '--');
+  showMark('trace', p?.programme != null ? p.programme.toFixed(1).replace('-', '−') : '--');
+  showMark('speech', p ? `${p.marks.length} MARK${p.marks.length === 1 ? '' : 'S'}` : '--');
+  const text = [markOn('name') ? name : '', markOn('reading') ? reading : '', markOn('dn') ? dnText : '', markOn('dmx') ? dmxText : '']
+    .filter(Boolean).join('  ');
+  if (!text) return;
+  const c = label(text, col, px, dpr);
   if (c) ctx.drawImage(c, Math.round(maxX - c.width - 4 * dpr), Math.round(phaseBand(L).yTop - c.height - 3 * dpr));
 }

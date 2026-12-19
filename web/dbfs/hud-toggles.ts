@@ -6,6 +6,7 @@
  * Used by: init-canvas.ts.
  */
 import type { DbfsView } from '../dbfs-view';
+import { bindMarkParts } from './mark-parts';
 
 /** The name of a trace flag on DbfsView. Why: the toggles set these flags. */
 export type TraceKey = 'showChA' | 'showChB' | 'showSum' | 'showDiff' | 'showLufs' | 'showLufsS' | 'showLufsI';
@@ -56,6 +57,8 @@ export function queryHudElements(v: DbfsView, container: HTMLElement): void {
   v.hudRowLufsM = container.querySelector('#hudRowLufsM');
   v.hudRowLufsS = container.querySelector('#hudRowLufsS');
   v.hudRowLufsI = container.querySelector('#hudRowLufsI');
+  // ON THE CHART: the label's parts and the marks (mark-parts.ts)
+  bindMarkParts(container);
 }
 
 /** Gives each HUD checkbox with its row and its trace flag, in the order of TRACE_TOGGLES. Why: the sync and the bind use the same pairs. */

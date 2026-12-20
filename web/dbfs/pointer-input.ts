@@ -13,6 +13,8 @@ import { timeAxisBand } from './time-axis-band';
 import { withScopeCards } from './scope-cards';
 import { watermarkHit, setHoveredWatermark } from './watermark-marks';
 import { hoverCaption } from './caption-marks';
+import { hoverMosMark } from './mos-marks';
+import { mosMarkText } from '../../../src/app/mos-feed';
 
 /** Gives the pointer position in device px, and true when it is max. `tol` CSS px from the lime line. Why: the hover and the scroll zoom use the lime line. */
 function limeHit(v: DbfsView, wrapper: HTMLElement, e: any, tol: number): { x: number; y: number; over: boolean } {
@@ -70,6 +72,15 @@ export function bindPointerInput(v: DbfsView, wrapper: HTMLElement): void {
     const hitWm = hitNtp ? null : watermarkHit(x, y);
     setHoveredWatermark(hitWm?.d ?? null);
     hoverCaption(hitWm || hitNtp ? null : x, y);
+    // a MOS (Media Object Server protocol) event's flag at the foot: its words beside it, and in the tooltip
+    const hitMos = hitWm || hitNtp ? null : hoverMosMark(x, y);
+    if (hitMos) {
+      v.isHoveringLime = false;
+      wrapper.style.cursor = 'pointer';
+      wrapper.title = mosMarkText(hitMos);
+      withScopeCards(wrapper, false, (cards) => cards.watermarkCard.hideLater());
+      return;
+    }
     if (hitWm) {
       v.isHoveringLime = false;
       wrapper.style.cursor = 'pointer';
@@ -136,6 +147,7 @@ export function bindPointerInput(v: DbfsView, wrapper: HTMLElement): void {
     withScopeCards(wrapper, false, (cards) => cards.ntpReceiptCard.hideWithDelay(250));
     setHoveredWatermark(null);
     hoverCaption(null, 0);
+    hoverMosMark(null, 0);
     withScopeCards(wrapper, false, (cards) => cards.watermarkCard.hideLater());
     wrapper.style.cursor = 'default';
     if (!v.isDocked && v.hudElement) {

@@ -29,6 +29,7 @@ import { bindPointerInput } from './pointer-input';
 import { bindHudDrag } from './hud-drag';
 import { captions } from '../../../src/app/captions-feed';
 import { watermarkFeed } from '../../../src/app/watermark-feed';
+import { mosFeed } from '../../../src/app/mos-feed';
 import { programme } from '../programme';
 
 /**
@@ -83,6 +84,7 @@ export function initCanvas(v: DbfsView): void {
     bindHudDrag(v, container);
     // The NTP (Network Time Protocol) receipt and watermark cards load and place themselves on the first hover or click (scope-cards.ts).
     watermarkFeed.start(wrapper);
+    mosFeed.start(wrapper);
     captions.watch(wrapper);
     programme.watch(wrapper);
   }

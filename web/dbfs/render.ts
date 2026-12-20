@@ -18,6 +18,7 @@ import { drawNtpDots } from './ntp-dots';
 import { drawWatermarkMarks } from './watermark-marks';
 import { drawCaptionMarks } from './caption-marks';
 import { drawProgrammeMarks } from './programme-marks';
+import { drawMosMarks } from './mos-marks';
 import { updateHudReadout, drawSignalLossWarning } from './hud-readout';
 import { drawSampleScope } from './sample-scope';
 import { alignVuZero } from './vu-align';
@@ -98,6 +99,7 @@ export function renderFrame(v: DbfsView, _model: XtmModel, levels: MeterFrameTel
   drawProgrammeMarks(v, ctx, L, Date.now());
   drawCaptionMarks(v, ctx, L, Date.now());
   drawWatermarkMarks(v, ctx, L, Date.now());
+  drawMosMarks(v, ctx, L, Date.now());
   drawSignalLossWarning(v, ctx, L, now);
   ctx.restore();
 

@@ -1,8 +1,8 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /**
- * The reset of the LUFS integrators.
+ * The reset of the LUFS (Loudness Units relative to Full Scale) integrators.
  *
- * Why: one function in each file (the rule of this assembly/ folder). The XTM assembly/index.ts exports it from the
+ * Why: one function in each file (the rule of this assembly/ folder). The XTM (Ward-Beck XTM console) assembly/index.ts exports it from the
  * WebAssembly module.
  */
 import { msM_L, msM_R, msS_L, msS_R } from "./state";

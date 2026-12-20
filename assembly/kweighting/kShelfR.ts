@@ -2,16 +2,16 @@
 /**
  * K-weighting stage 1 of channel R.
  *
- * Why: one function in each file (the rule of this assembly/ folder). Used by the XTM assembly/core/processBlock.ts.
+ * Why: one function in each file (the rule of this assembly/ folder). Used by the XTM (Ward-Beck XTM console) assembly/core/processBlock.ts.
  */
-import { kShelf_b0, kShelf_b1, kShelf_b2, kShelf_a1, kShelf_a2, s1_x1_R, s1_x2_R, s1_y1_R, s1_y2_R } from "./state";
+import { shelfFeedforward0, shelfFeedforward1, shelfFeedforward2, shelfFeedback1, shelfFeedback2, shelfLastInputRight, shelfInputBeforeLastRight, shelfLastOutputRight, shelfOutputBeforeLastRight } from "./state";
 
-/** K-weighting stage 1 (the high shelf) of channel R: one sample in, one sample out. Why: processBlock filters each sample before the LUFS integrator. */
+/** K-weighting stage 1 (the high shelf) of channel R: one sample in, one sample out. Why: processBlock filters each sample before the LUFS (Loudness Units relative to Full Scale) integrator. */
 // @ts-ignore: decorator
 @inline
-export function kShelfR(x: f64): f64 {
-  const y: f64 = kShelf_b0 * x + kShelf_b1 * s1_x1_R + kShelf_b2 * s1_x2_R - kShelf_a1 * s1_y1_R - kShelf_a2 * s1_y2_R;
-  s1_x2_R = s1_x1_R; s1_x1_R = x;
-  s1_y2_R = s1_y1_R; s1_y1_R = y;
-  return y;
+export function kShelfR(input: f64): f64 {
+  const output: f64 = shelfFeedforward0 * input + shelfFeedforward1 * shelfLastInputRight + shelfFeedforward2 * shelfInputBeforeLastRight - shelfFeedback1 * shelfLastOutputRight - shelfFeedback2 * shelfOutputBeforeLastRight;
+  shelfInputBeforeLastRight = shelfLastInputRight; shelfLastInputRight = input;
+  shelfOutputBeforeLastRight = shelfLastOutputRight; shelfLastOutputRight = output;
+  return output;
 }

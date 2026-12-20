@@ -2,16 +2,16 @@
 /**
  * K-weighting stage 2 of channel L.
  *
- * Why: one function in each file (the rule of this assembly/ folder). Used by the XTM assembly/core/processBlock.ts.
+ * Why: one function in each file (the rule of this assembly/ folder). Used by the XTM (Ward-Beck XTM console) assembly/core/processBlock.ts.
  */
-import { kHp_b0, kHp_b1, kHp_b2, kHp_a1, kHp_a2, s2_x1_L, s2_x2_L, s2_y1_L, s2_y2_L } from "./state";
+import { highPassFeedforward0, highPassFeedforward1, highPassFeedforward2, highPassFeedback1, highPassFeedback2, highPassLastInputLeft, highPassInputBeforeLastLeft, highPassLastOutputLeft, highPassOutputBeforeLastLeft } from "./state";
 
-/** K-weighting stage 2 (the RLB high pass) of channel L: one sample in, one sample out. Why: processBlock filters each sample before the LUFS integrator. */
+/** K-weighting stage 2 (the RLB (Revised Low-frequency B-weighting) high pass) of channel L: one sample in, one sample out. Why: processBlock filters each sample before the LUFS (Loudness Units relative to Full Scale) integrator. */
 // @ts-ignore: decorator
 @inline
-export function kHighPassL(x: f64): f64 {
-  const y: f64 = kHp_b0 * x + kHp_b1 * s2_x1_L + kHp_b2 * s2_x2_L - kHp_a1 * s2_y1_L - kHp_a2 * s2_y2_L;
-  s2_x2_L = s2_x1_L; s2_x1_L = x;
-  s2_y2_L = s2_y1_L; s2_y1_L = y;
-  return y;
+export function kHighPassL(input: f64): f64 {
+  const output: f64 = highPassFeedforward0 * input + highPassFeedforward1 * highPassLastInputLeft + highPassFeedforward2 * highPassInputBeforeLastLeft - highPassFeedback1 * highPassLastOutputLeft - highPassFeedback2 * highPassOutputBeforeLastLeft;
+  highPassInputBeforeLastLeft = highPassLastInputLeft; highPassLastInputLeft = input;
+  highPassOutputBeforeLastLeft = highPassLastOutputLeft; highPassLastOutputLeft = output;
+  return output;
 }

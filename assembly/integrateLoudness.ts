@@ -1,10 +1,10 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /**
- * The LUFS integrator: one block into the momentary and the short-term mean squares.
+ * The LUFS (Loudness Units relative to Full Scale) integrator: one block into the momentary and the short-term mean squares.
  *
- * Why: one function in each file (the rule of this assembly/ folder). Used by the XTM assembly/core/processBlock.ts.
+ * Why: one function in each file (the rule of this assembly/ folder). Used by the XTM (Ward-Beck XTM console) assembly/core/processBlock.ts.
  */
-import { LUFS_MOMENTARY_TAU_S, LUFS_SHORT_TERM_TAU_S } from "./constants";
+import { LUFS_MOMENTARY_TIME_CONSTANT_SECONDS, LUFS_SHORT_TERM_TIME_CONSTANT_SECONDS } from "./constants";
 import { msM_L, msM_R, msS_L, msS_R } from "./state";
 
 /**
@@ -14,22 +14,22 @@ import { msM_L, msM_R, msS_L, msS_R } from "./state";
  */
 // @ts-ignore: decorator
 @inline
-export function integrateLoudness(zBlockL: f64, zBlockR: f64, blockDt: f64, hasSignal: boolean): void {
-  const alphaM: f64 = 1.0 - Math.exp(-blockDt / LUFS_MOMENTARY_TAU_S);
-  const alphaS: f64 = 1.0 - Math.exp(-blockDt / LUFS_SHORT_TERM_TAU_S);
+export function integrateLoudness(meanSquareLeft: f64, meanSquareRight: f64, blockSeconds: f64, hasSignal: boolean): void {
+  const momentarySmoothing: f64 = 1.0 - Math.exp(-blockSeconds / LUFS_MOMENTARY_TIME_CONSTANT_SECONDS);
+  const shortTermSmoothing: f64 = 1.0 - Math.exp(-blockSeconds / LUFS_SHORT_TERM_TIME_CONSTANT_SECONDS);
 
   if (hasSignal) {
-    msM_L += alphaM * (zBlockL - msM_L);
-    msM_R += alphaM * (zBlockR - msM_R);
+    msM_L += momentarySmoothing * (meanSquareLeft - msM_L);
+    msM_R += momentarySmoothing * (meanSquareRight - msM_R);
 
-    msS_L += alphaS * (zBlockL - msS_L);
-    msS_R += alphaS * (zBlockR - msS_R);
+    msS_L += shortTermSmoothing * (meanSquareLeft - msS_L);
+    msS_R += shortTermSmoothing * (meanSquareRight - msS_R);
   } else {
     // During silence, the values fall smoothly to 0.
-    msM_L += alphaM * (0.0 - msM_L);
-    msM_R += alphaM * (0.0 - msM_R);
+    msM_L += momentarySmoothing * (0.0 - msM_L);
+    msM_R += momentarySmoothing * (0.0 - msM_R);
 
-    msS_L += alphaS * (0.0 - msS_L);
-    msS_R += alphaS * (0.0 - msS_R);
+    msS_L += shortTermSmoothing * (0.0 - msS_L);
+    msS_R += shortTermSmoothing * (0.0 - msS_R);
   }
 }

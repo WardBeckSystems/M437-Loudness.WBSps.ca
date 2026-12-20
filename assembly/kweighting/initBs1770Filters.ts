@@ -2,12 +2,12 @@
 /**
  * The design of the K-weighting filters for a sample rate.
  *
- * Why: one function in each file (the rule of this assembly/ folder). Used by the XTM assembly/core/initDsp.ts.
+ * Why: one function in each file (the rule of this assembly/ folder). Used by the XTM (Ward-Beck XTM console) assembly/core/initDsp.ts.
  */
-import { K_SHELF_F0_HZ, K_SHELF_GAIN_DB, K_SHELF_VB_EXP, K_HP_F0_HZ, K_HP_Q } from "./constants";
+import { WEIGHTING_SHELF_FREQUENCY_HERTZ, WEIGHTING_SHELF_GAIN_DECIBELS, WEIGHTING_SHELF_BAND_GAIN_EXPONENT, WEIGHTING_HIGH_PASS_FREQUENCY_HERTZ, WEIGHTING_HIGH_PASS_QUALITY_FACTOR } from "./constants";
 import {
-  kShelf_b0, kShelf_b1, kShelf_b2, kShelf_a1, kShelf_a2,
-  kHp_b0, kHp_b1, kHp_b2, kHp_a1, kHp_a2,
+  shelfFeedforward0, shelfFeedforward1, shelfFeedforward2, shelfFeedback1, shelfFeedback2,
+  highPassFeedforward0, highPassFeedforward1, highPassFeedforward2, highPassFeedback1, highPassFeedback2,
 } from "./state";
 
 /**
@@ -15,31 +15,31 @@ import {
  *
  * Why: the default coefficients are for 48 kHz only. The XTM assembly/core/initDsp.ts calls it when the rate is known.
  */
-export function initBs1770Filters(sr: f64): void {
+export function initBs1770Filters(sampleRate: f64): void {
   // The coefficients of the high shelf (ITU-R BS.1770-4).
-  const f0: f64 = K_SHELF_F0_HZ;
-  const gainDb: f64 = K_SHELF_GAIN_DB;
-  const Q: f64 = 1.0 / Math.SQRT2;
-  const K: f64 = Math.tan(Math.PI * f0 / sr);
-  const Vh: f64 = Math.pow(10.0, gainDb / 20.0);
-  const Vb: f64 = Math.pow(Vh, K_SHELF_VB_EXP);
+  const shelfFrequency: f64 = WEIGHTING_SHELF_FREQUENCY_HERTZ;
+  const gainDecibels: f64 = WEIGHTING_SHELF_GAIN_DECIBELS;
+  const shelfQualityFactor: f64 = 1.0 / Math.SQRT2;
+  const prewarped: f64 = Math.tan(Math.PI * shelfFrequency / sampleRate);
+  const highGain: f64 = Math.pow(10.0, gainDecibels / 20.0);
+  const bandGain: f64 = Math.pow(highGain, WEIGHTING_SHELF_BAND_GAIN_EXPONENT);
 
-  const a0: f64 = 1.0 + K / Q + K * K;
-  kShelf_b0 = (Vh + Vb * K / Q + K * K) / a0;
-  kShelf_b1 = 2.0 * (K * K - Vh) / a0;
-  kShelf_b2 = (Vh - Vb * K / Q + K * K) / a0;
-  kShelf_a1 = 2.0 * (K * K - 1.0) / a0;
-  kShelf_a2 = (1.0 - K / Q + K * K) / a0;
+  const shelfNormaliser: f64 = 1.0 + prewarped / shelfQualityFactor + prewarped * prewarped;
+  shelfFeedforward0 = (highGain + bandGain * prewarped / shelfQualityFactor + prewarped * prewarped) / shelfNormaliser;
+  shelfFeedforward1 = 2.0 * (prewarped * prewarped - highGain) / shelfNormaliser;
+  shelfFeedforward2 = (highGain - bandGain * prewarped / shelfQualityFactor + prewarped * prewarped) / shelfNormaliser;
+  shelfFeedback1 = 2.0 * (prewarped * prewarped - 1.0) / shelfNormaliser;
+  shelfFeedback2 = (1.0 - prewarped / shelfQualityFactor + prewarped * prewarped) / shelfNormaliser;
 
-  // The coefficients of the RLB high pass.
-  const fHp: f64 = K_HP_F0_HZ;
-  const QHp: f64 = K_HP_Q;
-  const KHp: f64 = Math.tan(Math.PI * fHp / sr);
-  const a0Hp: f64 = 1.0 + KHp / QHp + KHp * KHp;
+  // The coefficients of the RLB (Revised Low-frequency B-weighting) high pass.
+  const highPassFrequency: f64 = WEIGHTING_HIGH_PASS_FREQUENCY_HERTZ;
+  const highPassQualityFactor: f64 = WEIGHTING_HIGH_PASS_QUALITY_FACTOR;
+  const highPassPrewarped: f64 = Math.tan(Math.PI * highPassFrequency / sampleRate);
+  const highPassNormaliser: f64 = 1.0 + highPassPrewarped / highPassQualityFactor + highPassPrewarped * highPassPrewarped;
 
-  kHp_b0 = 1.0 / a0Hp;
-  kHp_b1 = -2.0 / a0Hp;
-  kHp_b2 = 1.0 / a0Hp;
-  kHp_a1 = 2.0 * (KHp * KHp - 1.0) / a0Hp;
-  kHp_a2 = (1.0 - KHp / QHp + KHp * KHp) / a0Hp;
+  highPassFeedforward0 = 1.0 / highPassNormaliser;
+  highPassFeedforward1 = -2.0 / highPassNormaliser;
+  highPassFeedforward2 = 1.0 / highPassNormaliser;
+  highPassFeedback1 = 2.0 * (highPassPrewarped * highPassPrewarped - 1.0) / highPassNormaliser;
+  highPassFeedback2 = (1.0 - highPassPrewarped / highPassQualityFactor + highPassPrewarped * highPassPrewarped) / highPassNormaliser;
 }

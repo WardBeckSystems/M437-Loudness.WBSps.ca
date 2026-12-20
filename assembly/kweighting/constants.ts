@@ -7,15 +7,15 @@
  */
 
 // Stage 1: the high shelf.
-/** The frequency of the shelf, in Hz. Why: the BS.1770 value. */
-export const K_SHELF_F0_HZ: f64 = 1500.0;
-/** The gain of the shelf, in dB. Why: the BS.1770 value. */
-export const K_SHELF_GAIN_DB: f64 = 4.0;
-/** The exponent that gives Vb from Vh. Why: it makes the shelf match the BS.1770 coefficients at 48 kHz. */
-export const K_SHELF_VB_EXP: f64 = 0.499666774155;
+/** The frequency of the shelf, in hertz. Why: the BS.1770 value. */
+export const WEIGHTING_SHELF_FREQUENCY_HERTZ: f64 = 1500.0;
+/** The gain of the shelf, in decibels. Why: the BS.1770 value. */
+export const WEIGHTING_SHELF_GAIN_DECIBELS: f64 = 4.0;
+/** The exponent that gives the band gain from the high gain. Why: it makes the shelf match the BS.1770 coefficients at 48 kHz. */
+export const WEIGHTING_SHELF_BAND_GAIN_EXPONENT: f64 = 0.499666774155;
 
-// Stage 2: the RLB high pass.
-/** The frequency of the RLB high pass, in Hz. Why: the BS.1770 value. */
-export const K_HP_F0_HZ: f64 = 38.0;
-/** The Q of the RLB high pass. Why: the BS.1770 value. */
-export const K_HP_Q: f64 = 0.5;
+// Stage 2: the RLB (Revised Low-frequency B-weighting) high pass.
+/** The frequency of the RLB high pass, in hertz. Why: the BS.1770 value. */
+export const WEIGHTING_HIGH_PASS_FREQUENCY_HERTZ: f64 = 38.0;
+/** The quality factor of the RLB high pass. Why: the BS.1770 value. */
+export const WEIGHTING_HIGH_PASS_QUALITY_FACTOR: f64 = 0.5;

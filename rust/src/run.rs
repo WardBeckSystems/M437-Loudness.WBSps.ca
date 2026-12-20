@@ -1,6 +1,6 @@
 // Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca).
 //! The reader and the ear of the PROGRAMME loudness: two threads.
-//! - `run`: reads the flow, K-weights it into 400 ms blocks, cuts its 16 kHz mono into phrases.
+//! - `run`: reads the flow, K-weights it into 400 millisecond blocks, cuts its 16 kHz mono into phrases.
 //! - `hear`: Whisper (tiny.en, two threads) tells which phrases have words; its sound labels ("(music)") are no words.
 
 use crate::{kweight, state};
@@ -16,125 +16,137 @@ use wbs_speech::whisper::{pool, Ear};
 const AWAKE: Duration = Duration::from_secs(60);
 /// The model goes after this much rest. Why: it takes 300 MB or more.
 const KEEP: Duration = Duration::from_secs(120);
+/// How often an asked flow is read.
 const READ: Duration = Duration::from_millis(30);
+/// How often the reader looks again while no flow is asked.
 const REST: Duration = Duration::from_millis(500);
-/// Whisper's size. Why: tiny tells speech from music well enough (tools/Business Case/2026-12-17, the test) at the least CPU.
+/// Whisper's size. Why: tiny tells speech from music well enough (tools/Business Case/2026-12-17, the test) at the least CPU (Central Processing Unit).
 const SIZE: &str = "tiny";
 const THREADS: usize = 2;
 
-/// The measure of samples: K-weighted 400 ms blocks (75 % overlap) and 16 kHz mono phrases.
-/// Why: apart from the flow, so that a test feeds it a recording.
-/// The Lo/Ro downmix levels: A/52 cmixlev and surmixlev '00', −3 dB each (the M429's AC-3 carries these).
-pub const DOWNMIX_C: f64 = std::f64::consts::FRAC_1_SQRT_2;
-pub const DOWNMIX_S: f64 = std::f64::consts::FRAC_1_SQRT_2;
+/// The Lo/Ro downmix levels: A/52 cmixlev and surmixlev '00', −3 decibels each (the M429's AC-3 carries these).
+pub const DOWNMIX_CENTRE: f64 = std::f64::consts::FRAC_1_SQRT_2;
+pub const DOWNMIX_SURROUND: f64 = std::f64::consts::FRAC_1_SQRT_2;
 
-/// One 400 ms block: its end (unix s), its weighted mean square, and the Lo/Ro downmix's (5.1 only).
+/// One 400 millisecond block: its end (unix seconds), its weighted mean square, and the Lo/Ro downmix's (5.1 only).
 pub type Block = (f64, f64, Option<f64>);
 
+/// The measure of samples: K-weighted 400 millisecond blocks (75 % overlap) and 16 kHz mono phrases.
+/// Why: apart from the flow, so that a test feeds it a recording.
 pub struct Measure {
     rate: f64,
-    k: Vec<[kweight::Biquad; 2]>,
-    /// The squares of the current 100 ms part, per channel, and its samples.
+    filters: Vec<[kweight::Biquad; 2]>,
+    /// The squares of the current 100 millisecond part, per channel, and its samples.
     part: Vec<f64>,
-    n: usize,
-    /// The last four 100 ms parts (weighted mean squares).
+    part_samples: usize,
+    /// The last four 100 millisecond parts (weighted mean squares).
     parts: Vec<f64>,
-    /// The same for the Lo/Ro downmix of a 5.1 flow (L R C LFE Ls Rs), A/85 5.2.7.
-    dpart: f64,
-    dparts: Vec<f64>,
-    to16: To16k,
+    /// The same for the Lo/Ro downmix of a 5.1 flow (L R C LFE (Low-Frequency Effects) Ls Rs), A/85 5.2.7.
+    downmix_part: f64,
+    downmix_parts: Vec<f64>,
+    to_16_kilohertz: To16k,
     cutter: Cutter,
 }
 
 impl Measure {
     pub fn new(rate: u32, channels: usize) -> Measure {
         let rate = rate.max(1);
-        Measure { rate: rate as f64, k: vec![kweight::k_filter(rate as f64); channels], part: vec![0.0; channels], n: 0, parts: Vec::new(), dpart: 0.0, dparts: Vec::new(), to16: To16k::new(rate), cutter: Cutter::default() }
+        Measure {
+            rate: rate as f64,
+            filters: vec![kweight::weighting_filters(rate as f64); channels],
+            part: vec![0.0; channels],
+            part_samples: 0,
+            parts: Vec::new(),
+            downmix_part: 0.0,
+            downmix_parts: Vec::new(),
+            to_16_kilohertz: To16k::new(rate),
+            cutter: Cutter::default(),
+        }
     }
-    /// Takes `block` (one Vec per channel) whose last sample is at `at` (unix s). Gives the 400 ms blocks
-    /// (end time, weighted mean square) and the phrases that ended.
+    /// Takes `block` (one `Vec` per channel) whose last sample is at `at` (unix seconds). Gives the 400 millisecond
+    /// blocks (end time, weighted mean square) and the phrases that ended.
     pub fn push(&mut self, block: &[Vec<f32>], at: f64) -> (Vec<Block>, Vec<Phrase>) {
         let mut blocks = Vec::new();
-        let per = (self.rate / 10.0) as usize; // 100 ms
-        let chs = block.len().min(self.k.len());
+        let samples_per_part = (self.rate / 10.0) as usize; // 100 milliseconds
+        let channel_count = block.len().min(self.filters.len());
         let frames = block.first().map_or(0, Vec::len);
-        let five1 = chs == 6;
-        let mut y6 = [0.0f64; 6];
-        for i in 0..frames {
-            for (c, x) in block.iter().take(chs).enumerate() {
-                let [a, b] = &mut self.k[c];
-                let y = b.step(a.step(x[i] as f64));
-                self.part[c] += y * y;
-                if five1 {
-                    y6[c] = y;
+        let surround_5_1 = channel_count == 6;
+        let mut weighted_5_1 = [0.0f64; 6];
+        for frame_index in 0..frames {
+            for (channel, samples) in block.iter().take(channel_count).enumerate() {
+                let [shelf, high_pass] = &mut self.filters[channel];
+                let weighted = high_pass.step(shelf.step(samples[frame_index] as f64));
+                self.part[channel] += weighted * weighted;
+                if surround_5_1 {
+                    weighted_5_1[channel] = weighted;
                 }
             }
-            if five1 {
+            if surround_5_1 {
                 // K-weighting is linear: the downmix of the weighted channels is the weighted downmix
-                let lo = y6[0] + DOWNMIX_C * y6[2] + DOWNMIX_S * y6[4];
-                let ro = y6[1] + DOWNMIX_C * y6[2] + DOWNMIX_S * y6[5];
-                self.dpart += lo * lo + ro * ro;
+                let left_only = weighted_5_1[0] + DOWNMIX_CENTRE * weighted_5_1[2] + DOWNMIX_SURROUND * weighted_5_1[4];
+                let right_only = weighted_5_1[1] + DOWNMIX_CENTRE * weighted_5_1[2] + DOWNMIX_SURROUND * weighted_5_1[5];
+                self.downmix_part += left_only * left_only + right_only * right_only;
             }
-            self.n += 1;
-            if self.n == per {
-                let z: f64 = self.part.iter().enumerate().map(|(c, s)| kweight::weight(c, chs) * s / per as f64).sum();
-                self.part.iter_mut().for_each(|s| *s = 0.0);
-                self.n = 0;
-                self.parts.push(z);
+            self.part_samples += 1;
+            if self.part_samples == samples_per_part {
+                let mean_square: f64 = self.part.iter().enumerate().map(|(channel, sum)| kweight::weight(channel, channel_count) * sum / samples_per_part as f64).sum();
+                self.part.iter_mut().for_each(|sum| *sum = 0.0);
+                self.part_samples = 0;
+                self.parts.push(mean_square);
                 if self.parts.len() > 4 {
                     self.parts.remove(0);
                 }
-                if five1 {
-                    self.dparts.push(self.dpart / per as f64);
-                    self.dpart = 0.0;
-                    if self.dparts.len() > 4 {
-                        self.dparts.remove(0);
+                if surround_5_1 {
+                    self.downmix_parts.push(self.downmix_part / samples_per_part as f64);
+                    self.downmix_part = 0.0;
+                    if self.downmix_parts.len() > 4 {
+                        self.downmix_parts.remove(0);
                     }
                 }
                 if self.parts.len() == 4 {
-                    let d = (five1 && self.dparts.len() == 4).then(|| self.dparts.iter().sum::<f64>() / 4.0);
-                    blocks.push((at - (frames - 1 - i) as f64 / self.rate, self.parts.iter().sum::<f64>() / 4.0, d));
+                    let downmix = (surround_5_1 && self.downmix_parts.len() == 4).then(|| self.downmix_parts.iter().sum::<f64>() / 4.0);
+                    blocks.push((at - (frames - 1 - frame_index) as f64 / self.rate, self.parts.iter().sum::<f64>() / 4.0, downmix));
                 }
             }
         }
-        let k = 1.0 / block.len().max(1) as f32;
-        let mono: Vec<f32> = (0..frames).map(|i| block.iter().map(|c| c[i]).sum::<f32>() * k).collect();
-        (blocks, self.cutter.push(&self.to16.push(&mono), at))
+        let mono_gain = 1.0 / block.len().max(1) as f32;
+        let mono: Vec<f32> = (0..frames).map(|frame_index| block.iter().map(|samples| samples[frame_index]).sum::<f32>() * mono_gain).collect();
+        (blocks, self.cutter.push(&self.to_16_kilohertz.push(&mono), at))
     }
 }
 
 /// One open flow.
 struct Open {
-    r: Reader,
+    reader: Reader,
     cursor: usize,
-    m: Measure,
+    measure: Measure,
 }
 
 impl Open {
     fn new(flow: &str) -> Option<Open> {
-        let r = Reader::open(flow).filter(|r| (1..=MAX_CHANNELS).contains(&r.channels()))?;
-        let cursor = r.head().unwrap_or(0);
-        let m = Measure::new(r.rate(), r.channels());
-        Some(Open { r, cursor, m })
+        let reader = Reader::open(flow).filter(|reader| (1..=MAX_CHANNELS).contains(&reader.channels()))?;
+        let cursor = reader.head().unwrap_or(0);
+        let measure = Measure::new(reader.rate(), reader.channels());
+        Some(Open { reader, cursor, measure })
     }
-    /// Reads what is new: gives the 400 ms blocks and the phrases that ended.
+    /// Reads what is new: gives the 400 millisecond blocks and the phrases that ended.
     fn read(&mut self) -> (Vec<Block>, Vec<Phrase>) {
         let (mut blocks, mut phrases) = (Vec::new(), Vec::new());
-        let len = self.r.len().max(1);
-        let Some(head) = self.r.head() else { return (blocks, phrases) };
-        let rate = self.r.rate().max(1) as f64;
-        let mut left = (head + len - self.cursor) % len;
-        if left > len / 5 * 4 {
-            (self.cursor, left) = ((head + len - MAX_BLOCK) % len, MAX_BLOCK);
+        let ring_length = self.reader.len().max(1);
+        let Some(head) = self.reader.head() else { return (blocks, phrases) };
+        let rate = self.reader.rate().max(1) as f64;
+        let mut left = (head + ring_length - self.cursor) % ring_length;
+        if left > ring_length / 5 * 4 {
+            (self.cursor, left) = ((head + ring_length - MAX_BLOCK) % ring_length, MAX_BLOCK);
         }
         while left > 0 {
-            let n = left.min(MAX_BLOCK);
-            let block = self.r.read(self.cursor, n);
-            self.cursor = (self.cursor + n) % len;
-            left -= n;
-            let (b, p) = self.m.push(&block, wbs_common::now_f64() - left as f64 / rate);
-            blocks.extend(b);
-            phrases.extend(p);
+            let frame_count = left.min(MAX_BLOCK);
+            let block = self.reader.read(self.cursor, frame_count);
+            self.cursor = (self.cursor + frame_count) % ring_length;
+            left -= frame_count;
+            let (new_blocks, new_phrases) = self.measure.push(&block, wbs_common::now_f64() - left as f64 / rate);
+            blocks.extend(new_blocks);
+            phrases.extend(new_phrases);
         }
         (blocks, phrases)
     }
@@ -142,52 +154,52 @@ impl Open {
 
 /// Runs the reader until the Tap stops, and starts the ear. Each flow asked in the last minute is read.
 pub(crate) fn run() {
-    let (tx, rx) = sync_channel::<(String, u64, Phrase)>(16);
-    wbs_plugin::spawn_named("programme-whisper", move || hear(&rx));
+    let (phrase_sender, phrase_receiver) = sync_channel::<(String, u64, Phrase)>(16);
+    wbs_plugin::spawn_named("programme-whisper", move || hear(&phrase_receiver));
     let mut open: HashMap<String, (u64, Option<Open>)> = HashMap::new();
     let mut tried = Instant::now();
     while !wbs_common::is_shutting_down() {
         // The flows to read: (flow, epoch).
         let want: Vec<(String, u64)> = {
-            let mut s = lock(state());
-            let mut w = Vec::new();
-            for (f, m) in s.meters.iter_mut() {
-                if m.asked.is_some_and(|t| t.elapsed() <= AWAKE) {
-                    w.push((f.clone(), m.epoch));
+            let mut shared = lock(state());
+            let mut wanted = Vec::new();
+            for (flow, meter) in shared.meters.iter_mut() {
+                if meter.asked.is_some_and(|asked| asked.elapsed() <= AWAKE) {
+                    wanted.push((flow.clone(), meter.epoch));
                 } else {
-                    m.state = "RESTING";
+                    meter.state = "RESTING";
                 }
             }
-            w
+            wanted
         };
-        open.retain(|f, (e, _)| want.iter().any(|(g, h)| g == f && h == e));
+        open.retain(|flow, (epoch, _)| want.iter().any(|(wanted_flow, wanted_epoch)| wanted_flow == flow && wanted_epoch == epoch));
         let retry = tried.elapsed() >= Duration::from_secs(1);
         if retry {
             tried = Instant::now();
         }
-        for (f, e) in &want {
-            let slot = open.entry(f.clone()).or_insert((*e, None));
+        for (flow, epoch) in &want {
+            let slot = open.entry(flow.clone()).or_insert((*epoch, None));
             if slot.1.is_none() && retry {
-                slot.1 = Open::new(f);
+                slot.1 = Open::new(flow);
                 if slot.1.is_none() {
-                    lock(state()).meter(f).state = "NO FLOW";
+                    lock(state()).meter(flow).state = "NO FLOW";
                 }
             }
-            let Some(o) = slot.1.as_mut() else { continue };
-            let (blocks, phrases) = o.read();
+            let Some(opened) = slot.1.as_mut() else { continue };
+            let (blocks, phrases) = opened.read();
             {
-                let mut s = lock(state());
-                let m = s.meter(f);
-                if m.epoch == *e {
-                    blocks.into_iter().for_each(|(t, z, d)| m.prog.block_with(t, z, d));
-                    m.prog.settle(wbs_common::now_f64());
-                    if m.state == "NO FLOW" || m.state == "RESTING" {
-                        m.state = "LISTENING";
+                let mut shared = lock(state());
+                let meter = shared.meter(flow);
+                if meter.epoch == *epoch {
+                    blocks.into_iter().for_each(|(end_time, mean_square, downmix)| meter.programme.block_with(end_time, mean_square, downmix));
+                    meter.programme.settle(wbs_common::now_f64());
+                    if meter.state == "NO FLOW" || meter.state == "RESTING" {
+                        meter.state = "LISTENING";
                     }
                 }
             }
-            for p in phrases {
-                let _ = tx.try_send((f.clone(), *e, p)); // a full queue: that phrase is not heard, its blocks count as no speech
+            for phrase in phrases {
+                let _ = phrase_sender.try_send((flow.clone(), *epoch, phrase)); // a full queue: that phrase is not heard, its blocks count as no speech
             }
         }
         std::thread::sleep(if want.is_empty() { REST } else { READ });
@@ -197,23 +209,25 @@ pub(crate) fn run() {
 /// Tells if Whisper's text has words: its sound labels in brackets or parentheses are none.
 pub fn has_words(text: &str) -> bool {
     let mut depth = 0i32;
-    text.chars().any(|c| match c {
+    text.chars().any(|character| match character {
         '(' | '[' | '*' | '♪' => { depth += 1; false }
         ')' | ']' => { depth -= 1; false }
-        _ => depth <= 0 && c.is_alphabetic(),
+        _ => depth <= 0 && character.is_alphabetic(),
     })
 }
 
 /// The ear: loads Whisper at the first phrase, marks the phrases with words, lets the model go after KEEP.
-fn hear(rx: &Receiver<(String, u64, Phrase)>) {
+fn hear(phrase_receiver: &Receiver<(String, u64, Phrase)>) {
     let pool = pool(THREADS);
     let mut ear: Option<Ear> = None;
     let mut last = Instant::now();
     let mut retry: Option<Instant> = None;
-    let all = |st: &'static str| lock(state()).meters.values_mut().for_each(|m| if m.state != "RESTING" && m.state != "NO FLOW" { m.state = st });
+    let all = |new_state: &'static str| {
+        lock(state()).meters.values_mut().for_each(|meter| if meter.state != "RESTING" && meter.state != "NO FLOW" { meter.state = new_state })
+    };
     while !wbs_common::is_shutting_down() {
-        let (flow, epoch, p) = match rx.recv_timeout(Duration::from_millis(500)) {
-            Ok(x) => x,
+        let (flow, epoch, phrase) = match phrase_receiver.recv_timeout(Duration::from_millis(500)) {
+            Ok(received) => received,
             Err(RecvTimeoutError::Timeout) => {
                 if ear.is_some() && last.elapsed() > KEEP {
                     ear = None;
@@ -224,40 +238,40 @@ fn hear(rx: &Receiver<(String, u64, Phrase)>) {
         };
         last = Instant::now();
         if ear.is_none() {
-            if retry.is_some_and(|t| t.elapsed() < Duration::from_secs(20)) {
+            if retry.is_some_and(|failed| failed.elapsed() < Duration::from_secs(20)) {
                 continue;
             }
-            let m = Model::of(SIZE, "en");
+            let model = Model::of(SIZE, "en");
             let got = (|| {
-                if !m.here() {
+                if !model.here() {
                     all("DOWNLOAD");
-                    m.fetch(&|| !wbs_common::is_shutting_down(), &|_| {})?;
+                    model.fetch(&|| !wbs_common::is_shutting_down(), &|_| {})?;
                 }
                 all("LOADING");
-                Ear::load(&m.dir(), "en")
+                Ear::load(&model.dir(), "en")
             })();
             match got {
-                Ok(e) => {
-                    ear = Some(e);
+                Ok(loaded) => {
+                    ear = Some(loaded);
                     retry = None;
                     lock(state()).error.clear();
                     all("LISTENING");
                 }
-                Err(e) => {
-                    wbs_log::warn("programme", &e);
+                Err(load_error) => {
+                    wbs_log::warn("programme", &load_error);
                     all("ERROR");
-                    lock(state()).error = e;
+                    lock(state()).error = load_error;
                     retry = Some(Instant::now());
                     continue;
                 }
             }
         }
-        let Some(e) = ear.as_mut() else { continue };
-        let heard = match &pool { Some(pl) => pl.install(|| e.hear(&p.pcm)), None => e.hear(&p.pcm) };
-        let mut s = lock(state());
-        if let Some(m) = s.meters.get_mut(&flow).filter(|m| m.epoch == epoch) {
+        let Some(listener) = ear.as_mut() else { continue };
+        let heard = match &pool { Some(thread_pool) => thread_pool.install(|| listener.hear(&phrase.pcm)), None => listener.hear(&phrase.pcm) };
+        let mut shared = lock(state());
+        if let Some(meter) = shared.meters.get_mut(&flow).filter(|meter| meter.epoch == epoch) {
             if heard.as_deref().is_ok_and(has_words) {
-                m.prog.words(p.at, p.end);
+                meter.programme.words(phrase.at, phrase.end);
             }
         }
     }
@@ -272,25 +286,25 @@ mod tests {
         assert!(!has_words("(upbeat music)") && !has_words("[MUSIC]") && !has_words("♪") && !has_words(""));
     }
 
-    /// A/85 5.2.7: the same tone in phase in L, C and R reads 2.9 dB louder in the Lo/Ro downmix (the "Loudness
-    /// build-up"); in the surrounds alone 4.5 dB softer; a stereo flow has no downmix.
+    /// A/85 5.2.7: the same tone in phase in L, C and R reads 2.9 decibels louder in the Lo/Ro downmix (the "Loudness
+    /// build-up"); in the surrounds alone 4.5 decibels softer; a stereo flow has no downmix.
     #[test]
     fn the_downmix_of_5_1() {
         use super::Measure;
         let rate = 48_000;
-        let tone: Vec<f32> = (0..rate * 2).map(|i| (0.1 * (2.0 * std::f64::consts::PI * 997.0 * i as f64 / rate as f64).sin()) as f32).collect();
+        let tone: Vec<f32> = (0..rate * 2).map(|sample_index| (0.1 * (2.0 * std::f64::consts::PI * 997.0 * sample_index as f64 / rate as f64).sin()) as f32).collect();
         let quiet = vec![0.0f32; tone.len()];
-        let lkfs = |z: f64| -0.691 + 10.0 * z.log10();
-        let last = |chans: Vec<&Vec<f32>>| {
-            let block: Vec<Vec<f32>> = chans.into_iter().cloned().collect();
-            let (b, _) = Measure::new(rate as u32, block.len()).push(&block, 2.0);
-            *b.last().unwrap()
+        let lkfs = |mean_square: f64| -0.691 + 10.0 * mean_square.log10();
+        let last = |channels: Vec<&Vec<f32>>| {
+            let block: Vec<Vec<f32>> = channels.into_iter().cloned().collect();
+            let (blocks, _) = Measure::new(rate as u32, block.len()).push(&block, 2.0);
+            *blocks.last().unwrap()
         };
-        let (_, z, d) = last(vec![&tone, &tone, &tone, &quiet, &quiet, &quiet]);
-        let up = lkfs(d.unwrap()) - lkfs(z);
+        let (_, mean_square, downmix) = last(vec![&tone, &tone, &tone, &quiet, &quiet, &quiet]);
+        let up = lkfs(downmix.unwrap()) - lkfs(mean_square);
         assert!((up - 2.87).abs() < 0.05, "L C R in phase: {up:.2} dB");
-        let (_, z, d) = last(vec![&quiet, &quiet, &quiet, &quiet, &tone, &tone]);
-        let up = lkfs(d.unwrap()) - lkfs(z);
+        let (_, mean_square, downmix) = last(vec![&quiet, &quiet, &quiet, &quiet, &tone, &tone]);
+        let up = lkfs(downmix.unwrap()) - lkfs(mean_square);
         assert!((up + 4.5).abs() < 0.05, "the surrounds: {up:.2} dB");
         assert!(last(vec![&tone, &tone]).2.is_none(), "stereo: no downmix");
     }

@@ -1,10 +1,12 @@
 // Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca).
-//! The M437 PROGRAMME loudness (ATSC A/85) in the Tap: one flow, measured as A/85:2026-07 asks for long-form content,
+//! The M437 PROGRAMME loudness (ATSC (Advanced Television Systems Committee) A/85) in the Tap: one flow, measured as A/85:2026-07 asks for long-form content,
 //! and the dialnorm that agrees with it.
 //!
+//! LKFS (Loudness K-weighted relative to Full Scale) is the unit of the readings.
+//!
 //! ```text
-//!   the flow the XTM meters (POST /api/programme {flow})
-//!     ├► K-weighting, 100 ms parts, 400 ms blocks (75 % overlap), absolute gate −70 LKFS, no relative gate ──┐
+//!   the flow the XTM (Ward-Beck XTM console) meters (POST /api/programme {flow})
+//!     ├► K-weighting, 100 millisecond parts, 400 millisecond blocks (75 % overlap), absolute gate −70 LKFS, no relative gate ──┐
 //!     └► 16 kHz mono ► phrases ► Whisper (its own thread, two cores at most) ► the phrases with words ────────┤
 //!                                                    gate.rs: the blocks in a phrase with words = PROGRAMME ◄┘
 //! ```
@@ -42,12 +44,12 @@ use std::time::Instant;
 /// The dialnorm of a new Tap: 24, A/85's Target Loudness of −24 LKFS (A/85 section 6).
 pub const DIALNORM_DEFAULT: u8 = 24;
 /// A flow not asked for this long is forgotten, seconds.
-const FORGET_S: u64 = 600;
+const FORGET_SECONDS: u64 = 600;
 
 /// The measure of one flow.
 #[derive(Default)]
 pub(crate) struct Meter {
-    pub prog: gate::Programme,
+    pub programme: gate::Programme,
     /// What it does now: RESTING (not asked), DOWNLOAD, LOADING, LISTENING, NO FLOW, ERROR.
     pub state: &'static str,
     pub asked: Option<Instant>,
@@ -55,7 +57,7 @@ pub(crate) struct Meter {
     pub epoch: u64,
 }
 
-/// What the API and the threads share.
+/// What the API (Application Programming Interface) and the threads share.
 pub(crate) struct State {
     /// The flow the XTM meters.
     pub flow: String,
@@ -73,12 +75,12 @@ impl State {
 }
 
 pub(crate) fn state() -> &'static Mutex<State> {
-    static S: OnceLock<Mutex<State>> = OnceLock::new();
-    S.get_or_init(|| {
-        let v: Value = std::fs::read_to_string(file()).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+    static STATE: OnceLock<Mutex<State>> = OnceLock::new();
+    STATE.get_or_init(|| {
+        let saved: Value = std::fs::read_to_string(file()).ok().and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default();
         Mutex::new(State {
-            flow: v["flow"].as_str().unwrap_or_default().to_string(),
-            dialnorm: v["dialnorm"].as_u64().filter(|d| (1..=31).contains(d)).map_or(DIALNORM_DEFAULT, |d| d as u8),
+            flow: saved["flow"].as_str().unwrap_or_default().to_string(),
+            dialnorm: saved["dialnorm"].as_u64().filter(|dialnorm| (1..=31).contains(dialnorm)).map_or(DIALNORM_DEFAULT, |dialnorm| dialnorm as u8),
             meters: HashMap::new(),
             error: String::new(),
         })
@@ -89,86 +91,91 @@ fn file() -> std::path::PathBuf {
     wbs_log::log_path().with_file_name("programme.json")
 }
 
-fn save(s: &State) {
-    let _ = std::fs::write(file(), json!({"flow": s.flow, "dialnorm": s.dialnorm}).to_string());
+fn save(state: &State) {
+    let _ = std::fs::write(file(), json!({"flow": state.flow, "dialnorm": state.dialnorm}).to_string());
 }
 
-fn num(v: f64) -> Value {
-    if v.is_finite() { json!((v * 10.0).round() / 10.0) } else { Value::Null }
+/// A reading rounded to a tenth, or null when it is not finite.
+fn rounded_to_tenth(value: f64) -> Value {
+    if value.is_finite() { json!((value * 10.0).round() / 10.0) } else { Value::Null }
 }
 
 /// The dialnorm that an M429 Codec Link sends in AC-3 from `flow`: (dialnorm, "M429 LINK n"). Why: AGREE checks the
 /// stream that goes out, not a number typed twice. Asked through the router, so it works split or not.
 fn sent_dialnorm(flow: &str) -> Option<(u8, String)> {
-    let v = wbs_plugin::route_get("/api/codec", "").and_then(|r| wbs_plugin::params::reply_value(&r))?;
-    v["links"].as_array()?.iter().find_map(|l| {
-        let t = &l["tx"];
-        (t["on"] == true && t["codec"] == "ac3" && t["src"] == flow).then(|| {
-            let d = t["stats"]["dialnorm_now"].as_u64().or(t["dialnorm"].as_u64()).unwrap_or(DIALNORM_DEFAULT as u64);
-            (d.clamp(1, 31) as u8, format!("M429 LINK {}", l["n"]))
+    let codec = wbs_plugin::route_get("/api/codec", "").and_then(|reply| wbs_plugin::params::reply_value(&reply))?;
+    codec["links"].as_array()?.iter().find_map(|link| {
+        let transmit = &link["tx"];
+        (transmit["on"] == true && transmit["codec"] == "ac3" && transmit["src"] == flow).then(|| {
+            let dialnorm = transmit["stats"]["dialnorm_now"].as_u64().or(transmit["dialnorm"].as_u64()).unwrap_or(DIALNORM_DEFAULT as u64);
+            (dialnorm.clamp(1, 31) as u8, format!("M429 LINK {}", link["n"]))
         })
     })
 }
 
 /// GET /api/programme[?flow=]. Why: the XTM's chart draws it; an M429 in AGILE reads it; asking wakes the reader.
 pub fn status(flow: Option<&str>) -> Value {
-    let (f, set) = { let s = wbs_rackio::lock(state()); (flow.filter(|f| !f.is_empty()).unwrap_or(&s.flow).to_string(), s.dialnorm) };
+    let (flow, set) = {
+        let shared = wbs_rackio::lock(state());
+        (flow.filter(|asked| !asked.is_empty()).unwrap_or(&shared.flow).to_string(), shared.dialnorm)
+    };
     // Outside the lock: the codec plugin may be another process.
-    let sent = if f.is_empty() { None } else { sent_dialnorm(&f) };
-    let mut s = wbs_rackio::lock(state());
+    let sent = if flow.is_empty() { None } else { sent_dialnorm(&flow) };
+    let mut shared = wbs_rackio::lock(state());
     let now = Instant::now();
-    s.meters.retain(|_, m| m.asked.is_some_and(|t| now.duration_since(t).as_secs() < FORGET_S));
-    let error = s.error.clone();
-    if f.is_empty() {
+    shared.meters.retain(|_, meter| meter.asked.is_some_and(|asked| now.duration_since(asked).as_secs() < FORGET_SECONDS));
+    let error = shared.error.clone();
+    if flow.is_empty() {
         return json!({"model": "M437", "flow": "", "state": "OFF", "error": error, "dialnorm": set, "now": wbs_common::now_f64()});
     }
-    let m = s.meter(&f);
-    m.asked = Some(now);
-    let r = m.prog.reading();
+    let meter = shared.meter(&flow);
+    meter.asked = Some(now);
+    let reading = meter.programme.reading();
     let (dialnorm, from) = sent.unwrap_or((set, "SET".into()));
     json!({
         "model": "M437",
-        "flow": f, "state": m.state, "error": error,
-        "programme": num(r.programme), "full": num(r.full), "speech": (r.speech * 1000.0).round() / 1000.0,
-        "gated": r.gated, "blocks": r.blocks,
+        "flow": flow, "state": meter.state, "error": error,
+        "programme": rounded_to_tenth(reading.programme), "full": rounded_to_tenth(reading.full), "speech": (reading.speech * 1000.0).round() / 1000.0,
+        "gated": reading.gated, "blocks": reading.blocks,
         // A/85 5.2.7: the Lo/Ro downmix of a 5.1 flow, and how much louder it is than the surround mix
-        "downmix": r.downmix.map(num), "buildup": r.downmix.filter(|d| d.is_finite() && r.programme.is_finite()).map(|d| ((d - r.programme) * 10.0).round() / 10.0),
+        "downmix": reading.downmix.map(rounded_to_tenth),
+        "buildup": reading.downmix.filter(|downmix| downmix.is_finite() && reading.programme.is_finite()).map(|downmix| ((downmix - reading.programme) * 10.0).round() / 10.0),
         "dialnorm": dialnorm, "dialnorm_from": from,
-        "dialnorm_for": gate::dialnorm_for(r.programme), "agree": gate::agrees(dialnorm, r.programme),
-        "marks": m.prog.speech.iter().map(|(a, e)| json!([(a * 10.0).round() / 10.0, (e * 10.0).round() / 10.0])).collect::<Vec<_>>(),
-        "history": m.prog.history.iter().map(|(t, v)| json!([t.round(), num(*v)])).collect::<Vec<_>>(),
+        "dialnorm_for": gate::dialnorm_for(reading.programme), "agree": gate::agrees(dialnorm, reading.programme),
+        "marks": meter.programme.speech.iter().map(|(start, end)| json!([(start * 10.0).round() / 10.0, (end * 10.0).round() / 10.0])).collect::<Vec<_>>(),
+        "history": meter.programme.history.iter().map(|(time, loudness)| json!([time.round(), rounded_to_tenth(*loudness)])).collect::<Vec<_>>(),
         "now": wbs_common::now_f64(),
     })
 }
 
 /// Checks a flow ID. Why: it names a ring on the disk.
-fn flow_id(v: &Value) -> Result<String, String> {
-    let f = v.as_str().ok_or("flow: a flow ID")?;
-    if f.len() > 128 || f.chars().any(|c| c.is_whitespace() || c == '/') {
+fn flow_id(value: &Value) -> Result<String, String> {
+    let flow = value.as_str().ok_or("flow: a flow ID")?;
+    if flow.len() > 128 || flow.chars().any(|character| character.is_whitespace() || character == '/') {
         return Err("flow: a flow ID".into());
     }
-    Ok(f.to_string())
+    Ok(flow.to_string())
 }
 
 /// POST /api/programme. Why: the XTM names the flow it meters, the face sets dialnorm, CLEAR starts a programme.
-pub fn post(d: &Map<String, Value>) -> Result<Value, String> {
+pub fn post(body: &Map<String, Value>) -> Result<Value, String> {
     {
-        let mut s = wbs_rackio::lock(state());
-        if let Some(f) = d.get("flow") {
-            s.flow = flow_id(f)?;
+        let mut shared = wbs_rackio::lock(state());
+        if let Some(flow) = body.get("flow") {
+            shared.flow = flow_id(flow)?;
         }
-        if let Some(v) = d.get("dialnorm") {
+        if let Some(value) = body.get("dialnorm") {
             // A/52 5.4.2.8: 1 … 31; 0 is reserved
-            s.dialnorm = v.as_u64().filter(|d| (1..=31).contains(d)).ok_or("dialnorm: 1 … 31")? as u8;
+            shared.dialnorm = value.as_u64().filter(|dialnorm| (1..=31).contains(dialnorm)).ok_or("dialnorm: 1 … 31")? as u8;
         }
-        if d.get("clear") == Some(&Value::Bool(true)) {
-            let f = s.flow.clone();
-            if let Some(m) = s.meters.get_mut(&f) {
-                m.prog = gate::Programme::default();
-                m.epoch += 1;
+        if body.get("clear") == Some(&Value::Bool(true)) {
+            let flow = shared.flow.clone();
+            if let Some(meter) = shared.meters.get_mut(&flow) {
+                meter.programme = gate::Programme::default();
+                meter.epoch += 1;
             }
         }
-        save(&s);
+        save(&shared);
     }
     Ok(status(None))
 }
@@ -180,12 +187,12 @@ mod tests {
     /// Two flows at once: the XTM's (POST) and one asked by name (GET ?flow=); dialnorm 1 … 31; no M429: SET.
     #[test]
     fn two_flows_and_the_dialnorm() {
-        let obj = |v: Value| v.as_object().cloned().unwrap();
-        let v = post(&obj(json!({"flow": "wbs-test-a", "dialnorm": 27}))).unwrap();
-        assert_eq!((v["flow"].as_str(), v["dialnorm"].as_u64(), v["dialnorm_from"].as_str()), (Some("wbs-test-a"), Some(27), Some("SET")));
+        let object = |value: Value| value.as_object().cloned().unwrap();
+        let reply = post(&object(json!({"flow": "wbs-test-a", "dialnorm": 27}))).unwrap();
+        assert_eq!((reply["flow"].as_str(), reply["dialnorm"].as_u64(), reply["dialnorm_from"].as_str()), (Some("wbs-test-a"), Some(27), Some("SET")));
         assert_eq!(status(Some("wbs-test-b"))["flow"], "wbs-test-b");
         assert!(wbs_rackio::lock(state()).meters.contains_key("wbs-test-a") && wbs_rackio::lock(state()).meters.contains_key("wbs-test-b"));
         assert_eq!(status(None)["flow"], "wbs-test-a");
-        assert!(post(&obj(json!({"dialnorm": 0}))).is_err() && post(&obj(json!({"flow": "a/b"}))).is_err());
+        assert!(post(&object(json!({"dialnorm": 0}))).is_err() && post(&object(json!({"flow": "a/b"}))).is_err());
     }
 }

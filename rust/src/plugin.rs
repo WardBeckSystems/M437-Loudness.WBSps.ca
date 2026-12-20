@@ -18,7 +18,7 @@ impl Plugin for ProgrammePlugin {
     }
     /// Answers POST /api/programme.
     fn post(&self, path: &str, body: &str) -> Option<RouteResult> {
-        (path == "/api/programme").then(|| loads_obj(body).and_then(|d| crate::post(&d)).map(|v| json_reply(&v)))
+        (path == "/api/programme").then(|| loads_obj(body).and_then(|fields| crate::post(&fields)).map(|reply| json_reply(&reply)))
     }
 }
 

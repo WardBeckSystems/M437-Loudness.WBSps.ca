@@ -10,9 +10,8 @@ import type { VisibleNtpDot } from '../../../src/time/ntp-types';
 import { CAPTURE_STEPS } from './capture-steps';
 import { computeLayout } from './layout';
 import { timeAxisBand } from './time-axis-band';
-import { ntpReceiptCard } from './ntp-receipt-card';
+import { withScopeCards } from './scope-cards';
 import { watermarkHit, setHoveredWatermark } from './watermark-marks';
-import { watermarkCard } from './watermark-card';
 import { hoverCaption } from './caption-marks';
 
 /** Gives the pointer position in device px, and true when it is max. `tol` CSS px from the lime line. Why: the hover and the scroll zoom use the lime line. */
@@ -75,10 +74,11 @@ export function bindPointerInput(v: DbfsView, wrapper: HTMLElement): void {
       v.isHoveringLime = false;
       wrapper.style.cursor = 'pointer';
       wrapper.title = '';
-      watermarkCard.show(hitWm.d, e.clientX, e.clientY, wrapper.getBoundingClientRect());
+      const wrapperRectangle = wrapper.getBoundingClientRect();
+      withScopeCards(wrapper, true, (cards) => cards.watermarkCard.show(hitWm.d, e.clientX, e.clientY, wrapperRectangle));
       return;
     }
-    watermarkCard.hideLater();
+    withScopeCards(wrapper, false, (cards) => cards.watermarkCard.hideLater());
 
     if (hitNtp) {
       v.hoveredNtpReceipt = hitNtp.receipt;
@@ -86,11 +86,12 @@ export function bindPointerInput(v: DbfsView, wrapper: HTMLElement): void {
       wrapper.style.cursor = 'pointer';
       // The card shows the values; the tooltip only says what a click does.
       wrapper.title = `Time receipt: ${hitNtp.receipt.server}. Click to pin it.`;
-      ntpReceiptCard.showReceipt(hitNtp.receipt, e.clientX, e.clientY, wrapper.getBoundingClientRect());
+      const wrapperRectangle = wrapper.getBoundingClientRect();
+      withScopeCards(wrapper, true, (cards) => cards.ntpReceiptCard.showReceipt(hitNtp.receipt, e.clientX, e.clientY, wrapperRectangle));
       return;
     } else if (v.hoveredNtpReceipt) {
       v.hoveredNtpReceipt = null;
-      ntpReceiptCard.hideWithDelay(250);
+      withScopeCards(wrapper, false, (cards) => cards.ntpReceiptCard.hideWithDelay(250));
     }
 
     v.isHoveringLime = overLime;
@@ -113,12 +114,12 @@ export function bindPointerInput(v: DbfsView, wrapper: HTMLElement): void {
     const y = (e.clientY - rect.top) * dpr;
     const hitNtp = ntpDotHit(v, x, y);
     if (hitNtp) {
-      ntpReceiptCard.togglePin(hitNtp.receipt, e.clientX, e.clientY, rect);
+      withScopeCards(wrapper, true, (cards) => cards.ntpReceiptCard.togglePin(hitNtp.receipt, e.clientX, e.clientY, rect));
       return;
     }
     const hitWm = watermarkHit(x, y);
     if (hitWm) {
-      watermarkCard.togglePin(hitWm.d, e.clientX, e.clientY, rect);
+      withScopeCards(wrapper, true, (cards) => cards.watermarkCard.togglePin(hitWm.d, e.clientX, e.clientY, rect));
       return;
     }
 
@@ -132,10 +133,10 @@ export function bindPointerInput(v: DbfsView, wrapper: HTMLElement): void {
     v.hoverVerticalPosition = null;
     v.isHoveringLime = false;
     v.hoveredNtpReceipt = null;
-    ntpReceiptCard.hideWithDelay(250);
+    withScopeCards(wrapper, false, (cards) => cards.ntpReceiptCard.hideWithDelay(250));
     setHoveredWatermark(null);
     hoverCaption(null, 0);
-    watermarkCard.hideLater();
+    withScopeCards(wrapper, false, (cards) => cards.watermarkCard.hideLater());
     wrapper.style.cursor = 'default';
     if (!v.isDocked && v.hudElement) {
       v.hudElement.style.display = '';

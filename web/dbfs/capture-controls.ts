@@ -69,7 +69,7 @@ export function bindCaptureControls(v: DbfsView): void {
       if (v.captureSpeed !== step.fps) {
         v.captureSpeed = step.fps;
         // Make the ring buffers again for the new speed (maxCaptureSec long). The old history goes.
-        v.resizeBuffer(Math.round(v.maxCaptureSec * v.captureSpeed));
+        v.resizeBuffer(Math.round(v.maximumCaptureSeconds * v.captureSpeed));
       }
       if (speedVal) speedVal.textContent = step.label;
 

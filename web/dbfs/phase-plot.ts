@@ -103,8 +103,8 @@ export function samplePhase(v: DbfsView, L: ScopeLayout, win: TraceWindow, out: 
   const numCols = maxX - minX;
   if (out.length < numCols + 1) out = new Float32Array(numCols + 1);
   const kAt = (x: number): number => kAtX(v, L, win, x)[0];
-  const absBase = v.absCount - targetSamples;
-  const usePyr = v.pyr.has(v.histPhase) && v.pyrFor === v.histL;
+  const absBase = v.absoluteCount - targetSamples;
+  const usePyr = v.pyramid.has(v.historyPhase) && v.pyramidFor === v.historyLeft;
   for (let c = 0; c <= numCols; c++) {
     const px = maxX - c;
     const k = kAt(px);
@@ -112,13 +112,13 @@ export function samplePhase(v: DbfsView, L: ScopeLayout, win: TraceWindow, out: 
     let r: number;
     if (usePyr && spp > 1.5) {
       const pos = 1 - Math.max(0, Math.min(1, (px - padL) / plotW));
-      r = pyrSample(v, v.histPhase, absBase + k, spp, pos, true);
+      r = pyrSample(v, v.historyPhase, absBase + k, spp, pos, true);
     } else {
       const k0 = Math.floor(k), k1 = Math.min(targetSamples - 1, k0 + 1), f = k - k0;
-      r = v.histPhase[(startIdx + k0) % bufLen]! * (1 - f) + v.histPhase[(startIdx + k1) % bufLen]! * f;
+      r = v.historyPhase[(startIdx + k0) % bufLen]! * (1 - f) + v.historyPhase[(startIdx + k1) % bufLen]! * f;
     }
     // Silence has no phase: it shows 0°. Thus the solid fill shows only where there is sound.
-    const lvl = v.histSum[(startIdx + Math.floor(k)) % bufLen]!;
+    const lvl = v.historySum[(startIdx + Math.floor(k)) % bufLen]!;
     const deg = lvl <= SILENT_DB ? 0 : 180 - Math.acos(Math.max(-1, Math.min(1, r))) * 180 / Math.PI;
     out[c] = degToY(deg);
   }

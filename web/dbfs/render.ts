@@ -29,7 +29,7 @@ import { isShown } from '../../../src/modules/visible-loop';
  * Why: the XTM's meter loop calls DbfsView.render once for each frame. Off screen, it only records the history.
  */
 export function renderFrame(v: DbfsView, _model: XtmModel, levels: MeterFrameTelemetry): void {
-  if (!v.ctx || !v.w || !v.h) return;
+  if (!v.context || !v.width || !v.height) return;
 
   // Get the live levels.
   const live = extractLiveLevels(levels);
@@ -42,13 +42,13 @@ export function renderFrame(v: DbfsView, _model: XtmModel, levels: MeterFrameTel
   // The history stays, so the scope shows the past when it shows again. Off screen, nothing is drawn.
   if (!v.canvas || !isShown(v.canvas)) return;
 
-  const W = v.w;
-  const H = v.h;
+  const W = v.width;
+  const H = v.height;
   if (!v.graphCanvas || v.graphCanvas.width !== W || v.graphCanvas.height !== H) {
     if (!v.graphCanvas) v.graphCanvas = document.createElement('canvas');
     v.graphCanvas.width = W;
     v.graphCanvas.height = H;
-    v.graphCtx = v.graphCanvas.getContext('2d', { alpha: true });
+    v.graphContext = v.graphCanvas.getContext('2d', { alpha: true });
     v.graphDirty = true;
   }
 
@@ -74,7 +74,7 @@ export function renderFrame(v: DbfsView, _model: XtmModel, levels: MeterFrameTel
   // A frame with text to draw (the zoom badge, the scroll hint, an NTP badge) goes through the off-screen canvas.
   const text = !!v.isHoveringLime || !!v.hoveredNtpReceipt || (!!v.zoomFeedbackTime && now - v.zoomFeedbackTime < 1900);
   const ctx = shouldUpdateGraph ? drawGraph(v, L, !text) : null;
-  if (!ctx || !v.ctx || !v.graphCanvas) return;
+  if (!ctx || !v.context || !v.graphCanvas) return;
 
   // Draw the live overlays where the graph was drawn. Off the GPU path (and in a frame with text) that is the
   // off-screen graph canvas, and one finished frame is copied to the shown canvas.
@@ -101,9 +101,9 @@ export function renderFrame(v: DbfsView, _model: XtmModel, levels: MeterFrameTel
   drawSignalLossWarning(v, ctx, L, now);
   ctx.restore();
 
-  if (ctx !== v.ctx) {
-    v.ctx.clearRect(0, 0, v.canvas?.width ?? 0, v.canvas?.height ?? 0);
-    v.ctx.drawImage(v.graphCanvas, 0, 0);
+  if (ctx !== v.context) {
+    v.context.clearRect(0, 0, v.canvas?.width ?? 0, v.canvas?.height ?? 0);
+    v.context.drawImage(v.graphCanvas, 0, 0);
   }
 
   // The canvas has no colour legend: the user asked to remove it. The hover HUD shows the colours.

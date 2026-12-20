@@ -18,7 +18,7 @@ import { hoverCaption } from './caption-marks';
 /** Gives the pointer position in device px, and true when it is max. `tol` CSS px from the lime line. Why: the hover and the scroll zoom use the lime line. */
 function limeHit(v: DbfsView, wrapper: HTMLElement, e: any, tol: number): { x: number; y: number; over: boolean } {
   const rect = wrapper.getBoundingClientRect();
-  const dpr = v.dpr || 1;
+  const dpr = v.devicePixelRatio || 1;
   const x = (e.clientX - rect.left) * dpr;
   const y = (e.clientY - rect.top) * dpr;
   const { padL, plotW, limeY } = computeLayout(v); // The plot's own geometry (its margin follows the scale).
@@ -35,7 +35,7 @@ function limeHit(v: DbfsView, wrapper: HTMLElement, e: any, tol: number): { x: n
  */
 function timeAxisHit(v: DbfsView, wrapper: HTMLElement, e: any): boolean {
   const rect = wrapper.getBoundingClientRect();
-  const dpr = v.dpr || 1;
+  const dpr = v.devicePixelRatio || 1;
   const y = (e.clientY - rect.top) * dpr;
   const { padT, plotH } = computeLayout(v);
   const band = timeAxisBand(padT, plotH, dpr);
@@ -61,11 +61,11 @@ export function bindPointerInput(v: DbfsView, wrapper: HTMLElement): void {
     const { x, y, over: overLime } = limeHit(v, wrapper, e, 32);
     const hitNtp = ntpDotHit(v, x, y);
     const overTime = timeAxisHit(v, wrapper, e);
-    v.hoverX = x;
-    v.hoverY = y;
+    v.hoverHorizontalPosition = x;
+    v.hoverVerticalPosition = y;
 
-    if (!v.isDocked && v.hudEl && v.showHoverTelemetry) {
-      v.hudEl.style.display = 'block';
+    if (!v.isDocked && v.hudElement && v.showHoverTelemetry) {
+      v.hudElement.style.display = 'block';
     }
 
     const hitWm = hitNtp ? null : watermarkHit(x, y);
@@ -108,7 +108,7 @@ export function bindPointerInput(v: DbfsView, wrapper: HTMLElement): void {
 
   wrapper.addEventListener('click', (e: any) => {
     const rect = wrapper.getBoundingClientRect();
-    const dpr = v.dpr || 1;
+    const dpr = v.devicePixelRatio || 1;
     const x = (e.clientX - rect.left) * dpr;
     const y = (e.clientY - rect.top) * dpr;
     const hitNtp = ntpDotHit(v, x, y);
@@ -128,8 +128,8 @@ export function bindPointerInput(v: DbfsView, wrapper: HTMLElement): void {
   });
 
   wrapper.addEventListener('pointerleave', () => {
-    v.hoverX = null;
-    v.hoverY = null;
+    v.hoverHorizontalPosition = null;
+    v.hoverVerticalPosition = null;
     v.isHoveringLime = false;
     v.hoveredNtpReceipt = null;
     ntpReceiptCard.hideWithDelay(250);
@@ -137,8 +137,8 @@ export function bindPointerInput(v: DbfsView, wrapper: HTMLElement): void {
     hoverCaption(null, 0);
     watermarkCard.hideLater();
     wrapper.style.cursor = 'default';
-    if (!v.isDocked && v.hudEl) {
-      v.hudEl.style.display = '';
+    if (!v.isDocked && v.hudElement) {
+      v.hudElement.style.display = '';
     }
   });
 

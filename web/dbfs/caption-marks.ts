@@ -86,9 +86,9 @@ export function drawCaptionMarks(v: DbfsView, ctx: CanvasRenderingContext2D, L: 
   const rows = v.showCaptions ? captions.received : [];
   if (!rows.length) { if (shown.size) shown.clear(); return; }
   const { dpr, padL, padT, plotW, plotH, maxX } = L;
-  const capSec = v.getActiveSpanSec();
+  const capSec = v.getActiveSpanSeconds();
   const beta = v.beta || (v.timeMode === 'super_log' ? 60 : 15);
-  const logBetaDenom = v.logBetaDenom || Math.log(1 + beta);
+  const logBetaDenom = v.logBetaDenominator || Math.log(1 + beta);
   const warped = isWarpedMode(v.timeMode);
   const step = Math.min(1, Math.max(0, nowMs - lastMs) / FADE_MS);
   lastMs = nowMs;

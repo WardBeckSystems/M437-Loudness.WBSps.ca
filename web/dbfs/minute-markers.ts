@@ -54,9 +54,9 @@ function drawLabel(ctx: CanvasRenderingContext2D, text: string, font: string, co
  */
 export function drawMinuteMarkers(v: DbfsView, ctx: CanvasRenderingContext2D, L: ScopeLayout, nowMs: number): void {
   const { dpr, padL, padT, plotW, plotH, maxX } = L;
-  const capSec = v.getActiveSpanSec();
+  const capSec = v.getActiveSpanSeconds();
   const beta = v.beta || (v.timeMode === 'super_log' ? 60 : 15);
-  const logBetaDenom = v.logBetaDenom || Math.log(1 + beta);
+  const logBetaDenom = v.logBetaDenominator || Math.log(1 + beta);
   const warped = isWarpedMode(v.timeMode);
 
   const isMcCurdy = document.body.classList.contains('theme-mccurdy') ||

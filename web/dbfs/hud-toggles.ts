@@ -24,39 +24,39 @@ export const TRACE_TOGGLES: { key: TraceKey; storage: string; drawerId: string }
 
 /** Keeps the HUD's readouts, checkboxes and rows on the view. Why: the render must not look them up in each frame. */
 export function queryHudElements(v: DbfsView, container: HTMLElement): void {
-  v.hudEl = container.querySelector('#dbfsHoverHud');
-  v.hudChA = container.querySelector('#hudChA');
-  v.hudChB = container.querySelector('#hudChB');
+  v.hudElement = container.querySelector('#dbfsHoverHud');
+  v.hudLeftChannel = container.querySelector('#hudChA');
+  v.hudRightChannel = container.querySelector('#hudChB');
   v.hudSum = container.querySelector('#hudSum');
-  v.hudDiff = container.querySelector('#hudDiff');
-  v.hudLufsM = container.querySelector('#hudLufsM');
-  v.hudLufsS = container.querySelector('#hudLufsS');
-  v.hudLufsI = container.querySelector('#hudLufsI');
+  v.hudDifference = container.querySelector('#hudDiff');
+  v.hudLufsMomentary = container.querySelector('#hudLufsM');
+  v.hudLufsShortTerm = container.querySelector('#hudLufsS');
+  v.hudLufsIntegrated = container.querySelector('#hudLufsI');
   v.hudLra = container.querySelector('#hudLra');
-  v.hudMax = container.querySelector('#hudMax');
+  v.hudMaximum = container.querySelector('#hudMax');
   v.hudClipRow = container.querySelector('#hudClipRow');
   v.hudClips = container.querySelector('#hudClips');
   v.hudTimeMode = container.querySelector('#hudTimeMode');
   v.wrapper = container.querySelector('.dbfs-canvas-wrapper');
   v.dockContainer = null;
-  v.btnDock = container.querySelector('#btnDockHud');
+  v.dockButton = container.querySelector('#btnDockHud');
 
   // The HUD's trace checkboxes.
-  v.hudChkChA = container.querySelector('#hudChkChA');
-  v.hudChkChB = container.querySelector('#hudChkChB');
-  v.hudChkSum = container.querySelector('#hudChkSum');
-  v.hudChkDiff = container.querySelector('#hudChkDiff');
-  v.hudChkLufsM = container.querySelector('#hudChkLufsM');
-  v.hudChkLufsS = container.querySelector('#hudChkLufsS');
-  v.hudChkLufsI = container.querySelector('#hudChkLufsI');
+  v.hudCheckboxLeftChannel = container.querySelector('#hudChkChA');
+  v.hudCheckboxRightChannel = container.querySelector('#hudChkChB');
+  v.hudCheckboxSum = container.querySelector('#hudChkSum');
+  v.hudCheckboxDifference = container.querySelector('#hudChkDiff');
+  v.hudCheckboxLufsMomentary = container.querySelector('#hudChkLufsM');
+  v.hudCheckboxLufsShortTerm = container.querySelector('#hudChkLufsS');
+  v.hudCheckboxLufsIntegrated = container.querySelector('#hudChkLufsI');
 
-  v.hudRowChA = container.querySelector('#hudRowChA');
-  v.hudRowChB = container.querySelector('#hudRowChB');
+  v.hudRowLeftChannel = container.querySelector('#hudRowChA');
+  v.hudRowRightChannel = container.querySelector('#hudRowChB');
   v.hudRowSum = container.querySelector('#hudRowSum');
-  v.hudRowDiff = container.querySelector('#hudRowDiff');
-  v.hudRowLufsM = container.querySelector('#hudRowLufsM');
-  v.hudRowLufsS = container.querySelector('#hudRowLufsS');
-  v.hudRowLufsI = container.querySelector('#hudRowLufsI');
+  v.hudRowDifference = container.querySelector('#hudRowDiff');
+  v.hudRowLufsMomentary = container.querySelector('#hudRowLufsM');
+  v.hudRowLufsShortTerm = container.querySelector('#hudRowLufsS');
+  v.hudRowLufsIntegrated = container.querySelector('#hudRowLufsI');
   // ON THE CHART: the label's parts and the marks (mark-parts.ts)
   bindMarkParts(container);
 }
@@ -64,13 +64,13 @@ export function queryHudElements(v: DbfsView, container: HTMLElement): void {
 /** Gives each HUD checkbox with its row and its trace flag, in the order of TRACE_TOGGLES. Why: the sync and the bind use the same pairs. */
 function hudPairs(v: DbfsView): [HTMLInputElement | null, HTMLElement | null, TraceKey][] {
   return [
-    [v.hudChkChA, v.hudRowChA, 'showChA'],
-    [v.hudChkChB, v.hudRowChB, 'showChB'],
-    [v.hudChkSum, v.hudRowSum, 'showSum'],
-    [v.hudChkDiff, v.hudRowDiff, 'showDiff'],
-    [v.hudChkLufsM, v.hudRowLufsM, 'showLufs'],
-    [v.hudChkLufsS, v.hudRowLufsS, 'showLufsS'],
-    [v.hudChkLufsI, v.hudRowLufsI, 'showLufsI']
+    [v.hudCheckboxLeftChannel, v.hudRowLeftChannel, 'showChA'],
+    [v.hudCheckboxRightChannel, v.hudRowRightChannel, 'showChB'],
+    [v.hudCheckboxSum, v.hudRowSum, 'showSum'],
+    [v.hudCheckboxDifference, v.hudRowDifference, 'showDiff'],
+    [v.hudCheckboxLufsMomentary, v.hudRowLufsMomentary, 'showLufs'],
+    [v.hudCheckboxLufsShortTerm, v.hudRowLufsShortTerm, 'showLufsS'],
+    [v.hudCheckboxLufsIntegrated, v.hudRowLufsIntegrated, 'showLufsI']
   ];
 }
 

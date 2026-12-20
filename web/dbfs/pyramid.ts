@@ -19,14 +19,14 @@ export const PYR_LEVELS = 14;
 
 /** Gives the history arrays that have a pyramid. Why: pyrReset makes one pyramid for each of them. */
 export function pyrSources(v: DbfsView): Float32Array[] {
-  return [v.histL, v.histR, v.histSum, v.histDiff,
-          v.histNormL, v.histNormR, v.histNormSum, v.histNormDiff,
-          v.histLufsM, v.histLufsS, v.histLufsI, v.histPhase];
+  return [v.historyLeft, v.historyRight, v.historySum, v.historyDifference,
+          v.historyNormalizedLeft, v.historyNormalizedRight, v.historyNormalizedSum, v.historyNormalizedDifference,
+          v.historyLufsMomentary, v.historyLufsShortTerm, v.historyLufsIntegrated, v.historyPhase];
 }
 
 /** Makes the pyramids again, empty. Why: a new or cleared history needs new pyramids. */
 export function pyrReset(v: DbfsView): void {
-  v.pyr = new Map();
+  v.pyramid = new Map();
   const n = v.bufferSize;
   for (const src of pyrSources(v)) {
     const max: Float32Array[] = [new Float32Array(0)];
@@ -35,49 +35,49 @@ export function pyrReset(v: DbfsView): void {
       max.push(new Float32Array((n >> l) + 2).fill(-60));
       sum.push(new Float32Array((n >> l) + 2).fill(0));
     }
-    v.pyr.set(src, { max, sum });
+    v.pyramid.set(src, { maximum: max, sum });
   }
-  v.pyrFor = v.histL;
-  v.absCount = 0;
+  v.pyramidFor = v.historyLeft;
+  v.absoluteCount = 0;
 }
 
 /** Adds the sample at v.head to each block level. Why: pushSample calls it after each sample, so the pyramid stays current. */
 export function pyrPush(v: DbfsView): void {
-  if (v.count === 0 || v.pyrFor !== v.histL) pyrReset(v);
-  const A = v.absCount;
+  if (v.count === 0 || v.pyramidFor !== v.historyLeft) pyrReset(v);
+  const A = v.absoluteCount;
   const h = v.head;
-  for (const [src, lv] of v.pyr) {
+  for (const [src, lv] of v.pyramid) {
     const val = src[h]!;
     for (let l = 1; l <= PYR_LEVELS; l++) {
-      const mx = lv.max[l]!, sm = lv.sum[l]!;
+      const mx = lv.maximum[l]!, sm = lv.sum[l]!;
       const slot = Math.floor(A / (1 << l)) % mx.length;
       if ((A & ((1 << l) - 1)) === 0) { mx[slot] = val; sm[slot] = val; }
       else { if (val > mx[slot]!) mx[slot] = val; sm[slot] = sm[slot]! + val; }
     }
   }
-  v.absCount = A + 1;
+  v.absoluteCount = A + 1;
 }
 
 /** Gives the raw sample at the absolute index a (linear interpolation, kept in the buffer). Why: level 0 of the pyramid. */
 export function rawAt(v: DbfsView, hist: Float32Array, a: number): number {
-  const oldest = v.absCount - v.count, newest = v.absCount - 1;
+  const oldest = v.absoluteCount - v.count, newest = v.absoluteCount - 1;
   const ac = Math.max(oldest, Math.min(newest, a));
   const a0 = Math.floor(ac), a1 = Math.min(newest, a0 + 1), t = ac - a0;
   const n = v.bufferSize;
-  const i0 = ((v.head - (v.absCount - a0)) % n + n) % n;
-  const i1 = ((v.head - (v.absCount - a1)) % n + n) % n;
+  const i0 = ((v.head - (v.absoluteCount - a0)) % n + n) % n;
+  const i1 = ((v.head - (v.absoluteCount - a1)) % n + n) % n;
   return hist[i0]! * (1 - t) + hist[i1]! * t;
 }
 
 /** Gives the value (max. or mean) of block b at level l, kept in the valid blocks. Why: levelAt interpolates between two blocks. */
 export function blockAt(v: DbfsView, hist: Float32Array, l: number, b: number, useMean: boolean): number {
-  const lv = v.pyr.get(hist)!;
+  const lv = v.pyramid.get(hist)!;
   const B = 1 << l;
-  const bOld = Math.ceil((v.absCount - v.count) / B), bNew = Math.floor((v.absCount - 1) / B);
+  const bOld = Math.ceil((v.absoluteCount - v.count) / B), bNew = Math.floor((v.absoluteCount - 1) / B);
   const bc = Math.max(bOld, Math.min(bNew, b));
-  const slot = bc % lv.max[l]!.length;
-  if (!useMean) return lv.max[l]![slot]!;
-  const filled = Math.min(B, v.absCount - bc * B); // The newest block can be partly full.
+  const slot = bc % lv.maximum[l]!.length;
+  if (!useMean) return lv.maximum[l]![slot]!;
+  const filled = Math.min(B, v.absoluteCount - bc * B); // The newest block can be partly full.
   return lv.sum[l]![slot]! / Math.max(1, filled);
 }
 

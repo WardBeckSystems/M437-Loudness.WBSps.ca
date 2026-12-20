@@ -9,8 +9,8 @@ import type { DbfsView } from '../dbfs-view';
 /** Lets a pointer or a finger drag the HUD by its header, kept in the wrapper. Why: initCanvas calls it once. */
 export function bindHudDrag(v: DbfsView, container: HTMLElement): void {
   const hudHeader = container.querySelector('.hud-header');
-  if (!(hudHeader && v.wrapper && v.hudEl)) return;
-  const hudEl = v.hudEl;
+  if (!(hudHeader && v.wrapper && v.hudElement)) return;
+  const hudEl = v.hudElement;
   const wrapEl = v.wrapper;
   let isDragging = false;
   let startX = 0, startY = 0;

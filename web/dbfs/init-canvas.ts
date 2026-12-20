@@ -61,9 +61,9 @@ export function initCanvas(v: DbfsView): void {
   wireDr(container);
 
   v.canvas = container.querySelector('#dbfsCanvas');
-  if (v.canvas) v.ctx = v.canvas.getContext('2d', { alpha: true });
+  if (v.canvas) v.context = v.canvas.getContext('2d', { alpha: true });
   v.graphCanvas = document.createElement('canvas');
-  v.graphCtx = v.graphCanvas.getContext('2d', { alpha: true });
+  v.graphContext = v.graphCanvas.getContext('2d', { alpha: true });
   v.graphDirty = true;
   v.renderFrameCount = 0;
 
@@ -101,11 +101,11 @@ export function initCanvas(v: DbfsView): void {
     // Watch the canvas wrapper and take its size from the observer's entry. Why: a getBoundingClientRect here forced
     // the page's layout while other views changed it (XTM.WBSps.ca#98: 0.76 s self time in handleResize).
     const box = v.canvas?.parentElement ?? v.container;
-    v.ro = new ResizeObserver((entries) => {
+    v.resizeObserver = new ResizeObserver((entries) => {
       const r = entries[entries.length - 1]?.contentRect;
       v.handleResize(box === v.canvas?.parentElement && r ? { width: r.width, height: r.height } : undefined);
     });
-    v.ro.observe(box);
+    v.resizeObserver.observe(box);
   }
 
   // Set the HUD's dock state.

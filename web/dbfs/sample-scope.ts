@@ -19,7 +19,7 @@ const AMP_LINES = [
 
 /** Draws the SAMPLES view from the sample tap, or NO AUDIO. Why: renderFrame calls it in the 'samples' mode in place of the graph. */
 export function drawSampleScope(v: DbfsView, L: ScopeLayout): void {
-  const ctx = v.ctx;
+  const ctx = v.context;
   if (!ctx) return;
   applyThemePalette(v);
   const P = v.PAL;

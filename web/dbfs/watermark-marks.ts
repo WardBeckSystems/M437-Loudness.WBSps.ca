@@ -72,12 +72,12 @@ function buildFlag(ctx: CanvasRenderingContext2D, half: number, s: number, blur:
 /** Draws a line and an 'N' flag for each detection in the capture window. Why: renderFrame calls it for each frame. */
 export function drawWatermarkMarks(v: DbfsView, ctx: CanvasRenderingContext2D, L: ScopeLayout, nowMs: number): void {
   visible.length = 0;
-  const capSec = v.getActiveSpanSec();
+  const capSec = v.getActiveSpanSeconds();
   const list = watermarkFeed.recent(capSec * 1000);
   if (!list.length) return;
   const { dpr, padL, padT, plotW, plotH, maxX } = L;
   const beta = v.beta || (v.timeMode === 'super_log' ? 60 : 15);
-  const logBetaDenom = v.logBetaDenom || Math.log(1 + beta);
+  const logBetaDenom = v.logBetaDenominator || Math.log(1 + beta);
   const warped = isWarpedMode(v.timeMode);
   const green = token('--accent-green', '#22c55e');
   const y = Math.round(padT + 9 * dpr);

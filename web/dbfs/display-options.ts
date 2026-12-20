@@ -85,9 +85,9 @@ export function bindDisplayOptions(v: DbfsView): void {
     chkHoverTelemetry.addEventListener('change', (e: any) => {
       v.showHoverTelemetry = e.target.checked;
       if (v.isDocked) {
-        if (v.hudEl) v.hudEl.style.display = v.showHoverTelemetry ? 'flex' : 'none';
+        if (v.hudElement) v.hudElement.style.display = v.showHoverTelemetry ? 'flex' : 'none';
       } else {
-        if (v.hudEl) v.hudEl.style.display = v.showHoverTelemetry ? '' : 'none';
+        if (v.hudElement) v.hudElement.style.display = v.showHoverTelemetry ? '' : 'none';
       }
     });
   }
@@ -100,8 +100,8 @@ export function bindDisplayOptions(v: DbfsView): void {
     });
   }
 
-  if (v.btnDock) {
-    v.btnDock.addEventListener('click', (e: any) => {
+  if (v.dockButton) {
+    v.dockButton.addEventListener('click', (e: any) => {
       e.stopPropagation();
       v.setDocked(!v.isDocked);
     });

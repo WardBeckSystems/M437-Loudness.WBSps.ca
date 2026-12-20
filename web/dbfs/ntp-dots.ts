@@ -62,9 +62,9 @@ function leafColour(r: NtpReceipt, isMcCurdy: boolean): string {
  */
 export function drawNtpDots(v: DbfsView, ctx: CanvasRenderingContext2D, L: ScopeLayout, nowMs: number): void {
   const { dpr, padL, padT, plotW, plotH, maxX } = L;
-  const capSec = v.getActiveSpanSec();
+  const capSec = v.getActiveSpanSeconds();
   const beta = v.beta || (v.timeMode === 'super_log' ? 60 : 15);
-  const logBetaDenom = v.logBetaDenom || Math.log(1 + beta);
+  const logBetaDenom = v.logBetaDenominator || Math.log(1 + beta);
   const warped = isWarpedMode(v.timeMode);
 
   // Clear the list of visible dots for this frame.

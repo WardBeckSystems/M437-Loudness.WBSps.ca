@@ -73,8 +73,8 @@ export function readingText(lkfs: number | null, gated: boolean, dialnorm: numbe
 
 /** The chart's own integrated loudness now (the last sample), or null before a gated block. */
 function chartIntegrated(v: DbfsView): number | null {
-  if (!v.count || !v.histLufsI) return null;
-  const i = v.histLufsI[(v.head - 1 + v.bufferSize) % v.bufferSize];
+  if (!v.count || !v.historyLufsIntegrated) return null;
+  const i = v.historyLufsIntegrated[(v.head - 1 + v.bufferSize) % v.bufferSize];
   return i > -59.9 ? i : null;
 }
 
@@ -84,9 +84,9 @@ export function drawProgrammeMarks(v: DbfsView, ctx: CanvasRenderingContext2D, L
   const { dpr, padL, padT, plotW, plotH, maxX, dbToY } = L;
   const bandH = Math.max(3, Math.round(4 * dpr));
   if (!p) { drawLabel(v, ctx, L, null); return; }
-  const capSec = v.getActiveSpanSec();
+  const capSec = v.getActiveSpanSeconds();
   const beta = v.beta || (v.timeMode === 'super_log' ? 60 : 15);
-  const logBetaDenom = v.logBetaDenom || Math.log(1 + beta);
+  const logBetaDenom = v.logBetaDenominator || Math.log(1 + beta);
   const warped = isWarpedMode(v.timeMode);
   const xOf = (at: number): number => {
     const tau = Math.max(0, Math.min(1, (nowMs - programme.localMs(at)) / 1000 / capSec));

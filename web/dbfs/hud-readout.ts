@@ -37,18 +37,18 @@ function setStyle(el: HTMLElement | null | undefined, prop: 'color' | 'display',
 
 /** Writes the newest values into the HUD rows, the time scale (or the signal-loss warning) and the clip count. Why: renderFrame calls it for each frame; only the changed values go to the DOM. */
 export function updateHudReadout(v: DbfsView, live: LiveLevels, bufLen: number): void {
-  if (!v.hudChA) return;
+  if (!v.hudLeftChannel) return;
   const last = (v.head - 1 + bufLen) % bufLen;
 
-  setText(v.hudChA, fmt(v.histL[last]) + ' dBFS');
-  setText(v.hudChB, fmt(v.histR[last]) + ' dBFS');
-  setText(v.hudSum, fmtSigned(v.histSum[last]) + ' dBFS');
-  setText(v.hudDiff, fmtSigned(v.histDiff[last]) + ' dBFS');
-  setText(v.hudLufsM, fmt(live.liveLufsM) + ' LUFS');
-  setText(v.hudLufsS, fmt(live.liveLufsS) + ' LUFS');
-  setText(v.hudLufsI, fmt(live.liveLufsI) + ' LUFS');
+  setText(v.hudLeftChannel, fmt(v.historyLeft[last]) + ' dBFS');
+  setText(v.hudRightChannel, fmt(v.historyRight[last]) + ' dBFS');
+  setText(v.hudSum, fmtSigned(v.historySum[last]) + ' dBFS');
+  setText(v.hudDifference, fmtSigned(v.historyDifference[last]) + ' dBFS');
+  setText(v.hudLufsMomentary, fmt(live.liveLufsM) + ' LUFS');
+  setText(v.hudLufsShortTerm, fmt(live.liveLufsS) + ' LUFS');
+  setText(v.hudLufsIntegrated, fmt(live.liveLufsI) + ' LUFS');
   setText(v.hudLra, (live.liveLra > 0 ? live.liveLra.toFixed(1) : '0.0') + ' LU');
-  setText(v.hudMax, `L ${fmt(v.peakMaxL)} | R ${fmt(v.peakMaxR)}`);
+  setText(v.hudMaximum, `L ${fmt(v.peakMaximumLeft)} | R ${fmt(v.peakMaximumRight)}`);
 
   if (v.hudTimeMode) {
     if (v.hasSignalLost) {
@@ -60,9 +60,9 @@ export function updateHudReadout(v: DbfsView, live: LiveLevels, bufLen: number):
     }
   }
 
-  if (v.clipCountL > 0 || v.clipCountR > 0) {
+  if (v.clipCountLeft > 0 || v.clipCountRight > 0) {
     setStyle(v.hudClipRow, 'display', 'flex');
-    setText(v.hudClips, String(v.clipCountL + v.clipCountR));
+    setText(v.hudClips, String(v.clipCountLeft + v.clipCountRight));
   } else {
     setStyle(v.hudClipRow, 'display', 'none');
   }

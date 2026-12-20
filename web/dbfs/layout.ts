@@ -43,9 +43,9 @@ const TINY = typeof matchMedia === 'function' ? matchMedia('(pointer: coarse) an
 
 /** Calculates the geometry of this frame. Why: render.ts and the drawing files call it once for each frame. */
 export function computeLayout(v: DbfsView): ScopeLayout {
-  const W = v.w;
-  const H = v.h;
-  const dpr = v.dpr || 1;
+  const W = v.width;
+  const H = v.height;
+  const dpr = v.devicePixelRatio || 1;
 
   const padR = 28 * dpr;
   // The scope is modules (user, 2026-12-06: "the loudness analyzer should be modular now"). The plot keeps clear of

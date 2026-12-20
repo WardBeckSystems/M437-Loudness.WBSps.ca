@@ -27,8 +27,8 @@ export function sampleCurve(
 
   // One point for each fixed pixel column, with linear interpolation between samples.
   // The points do not drift sideways, and there is no aliasing from decimation.
-  const absBase = v.absCount - targetSamples; // The absolute index of k = 0.
-  const levelsReady = v.pyr.has(hist) && v.pyrFor === v.histL;
+  const absBase = v.absoluteCount - targetSamples; // The absolute index of k = 0.
+  const levelsReady = v.pyramid.has(hist) && v.pyramidFor === v.historyLeft;
 
   for (let c = 0; c <= numCols; c++) {
     const px = maxX - c;
@@ -52,7 +52,7 @@ export function sampleCurve(
     let val = compressed
       ? pyrSample(v, hist, aMid, spp, posX)
       : hist[idx0] * (1 - frac) + hist[idx1] * frac;
-    const normAt = (hn: Float32Array): number => compressed && v.pyr.has(hn)
+    const normAt = (hn: Float32Array): number => compressed && v.pyramid.has(hn)
       ? pyrSample(v, hn, aMid, spp, posX)
       : hn[idx0] * (1 - frac) + hn[idx1] * frac;
 

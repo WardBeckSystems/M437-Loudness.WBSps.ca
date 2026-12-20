@@ -22,7 +22,7 @@ import { drawLoudnessZone, drawReferenceLines } from './reference-lines';
  * null when there is no graph context, and then render stops. Why: renderFrame calls it for each frame.
  */
 export function drawGraph(v: DbfsView, L: ScopeLayout, direct: boolean): CanvasRenderingContext2D | null {
-  if (!v.graphCtx) return null;
+  if (!v.graphContext) return null;
   v.graphDirty = false;
 
   // The palette follows the page's theme (McCurdy = cream paper).
@@ -31,9 +31,9 @@ export function drawGraph(v: DbfsView, L: ScopeLayout, direct: boolean): CanvasR
   const grid = activeGridDbs(v);
 
   // The span of the time scale.
-  const capSec = v.getActiveSpanSec();
+  const capSec = v.getActiveSpanSeconds();
   const beta = v.beta || (v.timeMode === 'super_log' ? 60 : 15);
-  const logBetaDenom = v.logBetaDenom || Math.log(1 + beta);
+  const logBetaDenom = v.logBetaDenominator || Math.log(1 + beta);
 
   // The range of samples that shows.
   const win = computeTraceWindow(v, L, capSec, beta, logBetaDenom);
@@ -47,9 +47,9 @@ export function drawGraph(v: DbfsView, L: ScopeLayout, direct: boolean): CanvasR
   // (that copy was most of the main-thread time left, #113). A frame with text (a hover badge, the zoom badge) is
   // drawn on the off-screen graph canvas and copied, as before.
   const gs = glScope(v);
-  let ctx = v.graphCtx;
+  let ctx = v.graphContext;
   if (gs && glBegin(gs, L)) {
-    if (direct && v.ctx) ctx = v.ctx;
+    if (direct && v.context) ctx = v.context;
     ctx.clearRect(0, 0, L.W, L.H);
     glShow(gs, true);
     glUnder(gs, v, L, capSec, beta, logBetaDenom);

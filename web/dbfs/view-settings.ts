@@ -23,18 +23,18 @@ export function setDocked(v: DbfsView, docked: boolean): void {
   const chkDockHud = document.getElementById('chkDockHud') as HTMLInputElement | null;
   if (chkDockHud) chkDockHud.checked = v.isDocked;
 
-  if (v.btnDock) {
-    v.btnDock.title = v.isDocked ? 'Undock to auto-hiding floating HUD' : 'Pin / Dock HUD in scope';
-    v.btnDock.innerHTML = v.isDocked ? ICON_UNDOCK : ICON_DOCK;
+  if (v.dockButton) {
+    v.dockButton.title = v.isDocked ? 'Undock to auto-hiding floating HUD' : 'Pin / Dock HUD in scope';
+    v.dockButton.innerHTML = v.isDocked ? ICON_UNDOCK : ICON_DOCK;
   }
 
-  if (v.hudEl) {
+  if (v.hudElement) {
     if (v.isDocked) {
-      v.hudEl.classList.add('docked');
-      v.hudEl.style.display = v.showHoverTelemetry ? 'flex' : 'none';
+      v.hudElement.classList.add('docked');
+      v.hudElement.style.display = v.showHoverTelemetry ? 'flex' : 'none';
     } else {
-      v.hudEl.classList.remove('docked');
-      v.hudEl.style.display = v.showHoverTelemetry ? '' : 'none';
+      v.hudElement.classList.remove('docked');
+      v.hudElement.style.display = v.showHoverTelemetry ? '' : 'none';
     }
   }
 }
@@ -42,7 +42,7 @@ export function setDocked(v: DbfsView, docked: boolean): void {
 /** Sets the log warp (beta, min. 1). Why: the log-warp select changes how much room the recent history gets. */
 export function setBeta(v: DbfsView, b: number): void {
   v.beta = Math.max(1, b);
-  v.logBetaDenom = Math.log(1 + v.beta);
+  v.logBetaDenominator = Math.log(1 + v.beta);
   v.graphDirty = true;
 }
 
@@ -73,7 +73,7 @@ export function setTimeMode(v: DbfsView, mode: TimeScaleMode): void {
 
 /** Sets the capture length (1 s … the max.) and updates its slider and label. Why: the length slider and a saved config call it. */
 export function setCaptureLength(v: DbfsView, seconds: number): void {
-  v.captureLength = Math.max(1, Math.min(v.maxCaptureSec || 300, seconds));
+  v.captureLength = Math.max(1, Math.min(v.maximumCaptureSeconds || 300, seconds));
   const lengthVal = document.getElementById('scopeLengthVal');
   const lengthSlider = document.getElementById('scopeLengthSlider') as HTMLInputElement | null;
   if (lengthVal) lengthVal.textContent = v.formatDuration(v.captureLength);
@@ -94,21 +94,21 @@ export function handleResize(v: DbfsView, box?: { width: number; height: number 
   if (w > 0 && h > 0 && (v.canvas.width !== w || v.canvas.height !== h)) {
     v.canvas.width = w;
     v.canvas.height = h;
-    v.w = w;
-    v.h = h;
-    v.dpr = dpr;
+    v.width = w;
+    v.height = h;
+    v.devicePixelRatio = dpr;
     if (!v.graphCanvas) {
       v.graphCanvas = document.createElement('canvas');
     }
     v.graphCanvas.width = w;
     v.graphCanvas.height = h;
-    v.graphCtx = v.graphCanvas.getContext('2d', { alpha: true });
+    v.graphContext = v.graphCanvas.getContext('2d', { alpha: true });
     v.graphDirty = true;
   }
   // Make the SCALE module as wide as the margin of the scale (dbfs-modules.css).
   // Write the value only when it changed: each write dirties the page's style, and the observer calls this often (XTM.WBSps.ca#98).
-  if (v.w > 0 && v.container) {
-    const padl = `${computeLayout(v).padL / (v.dpr || 1)}px`;
+  if (v.width > 0 && v.container) {
+    const padl = `${computeLayout(v).padL / (v.devicePixelRatio || 1)}px`;
     if (v.container.style.getPropertyValue('--dbfs-padl') !== padl) v.container.style.setProperty('--dbfs-padl', padl);
   }
 }

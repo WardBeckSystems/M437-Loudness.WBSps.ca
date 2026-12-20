@@ -49,6 +49,7 @@ export function initCanvas(v: DbfsView): void {
   container.innerHTML = `<section class="wbs-mod ir-mod dbfs-vu-mod" aria-label="VU">
       <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>M437</span></div>
       <div class="wbs-mod-grp ir-panel-grp">${panelHtml({ id: 'DBFSVU' }, DBFS_VU_PANEL, {})}</div>
+      <div class="dbfs-dr" hidden><span class="dbfs-dr-name">DR</span><button type="button" class="wbs-key dbfs-dr-key" data-dr="1" title="DR up 1 dB (Shift: 6 dB)">▲</button><b class="dbfs-dr-val">--</b><button type="button" class="wbs-key dbfs-dr-key" data-dr="-1" title="DR down 1 dB (Shift: 6 dB)">▼</button></div>
       <div class="wbs-mod-does">VU</div>
     </section>${DBFS_TEMPLATE}`;
   const wrap = container.querySelector('.dbfs-canvas-wrapper');
@@ -57,6 +58,7 @@ export function initCanvas(v: DbfsView): void {
       <div class="dbfs-frame dbfs-frame-graph"><div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>M437</span></div><div class="dbfs-foot"><i class="wbs-screw"></i><span>LOUDNESS · ITU-R BS.1770</span></div></div>
     </div>`);
   v.vuNeedles = [...container.querySelectorAll('.dbfs-vu-mod .ir-vu-needle')];
+  wireDr(container);
 
   v.canvas = container.querySelector('#dbfsCanvas');
   if (v.canvas) v.ctx = v.canvas.getContext('2d', { alpha: true });
@@ -108,4 +110,40 @@ export function initCanvas(v: DbfsView): void {
 
   // Set the HUD's dock state.
   v.setDocked(v.isDocked);
+}
+
+/** The meter's model, as the page shares it (src/app.ts window.xtmModel): its sensitivity is the DR. */
+type DrModel = { power: boolean; getActiveReferenceLevel(): number; setSensitivityDb(db: number): void };
+const drModel = (): DrModel | undefined => (window as { xtmModel?: DrModel }).xtmModel;
+
+/**
+ * DR ▲ / ▼ on the VU module: the meter's sensitivity (the DR, −50 … +30 dB) a dB a press (Shift: 6 dB), with its value
+ * between the keys. Shown where no DR knob is: in the APK look (it has none), and when the meter is not on the screen
+ * (the bucket alone: a pop-out, the bucket full screen). Why: user, 2026-12-19: "this needs an up down button", "to
+ * adjust the DR in APK mode", "and when in a bucket alone".
+ */
+function wireDr(container: Element): void {
+  const box = container.querySelector<HTMLElement>('.dbfs-dr');
+  if (!box) return;
+  const val = box.querySelector<HTMLElement>('.dbfs-dr-val')!;
+  const show = () => {
+    const meter = document.getElementById('visualizerStage');
+    const alone = !meter || meter.getBoundingClientRect().height < 4;
+    const on = document.body.classList.contains('theme-apk') || alone;
+    if (box.hidden === on) box.hidden = !on;
+    const m = drModel();
+    if (on && m) { const t = `${m.getActiveReferenceLevel() > 0 ? '+' : ''}${Math.round(m.getActiveReferenceLevel())}`; if (val.textContent !== t) val.textContent = t; }
+  };
+  box.addEventListener('click', (e) => {
+    const k = (e.target as Element).closest<HTMLElement>('[data-dr]');
+    const m = drModel();
+    if (!k || !m?.power) return;
+    e.stopPropagation();
+    const step = +k.dataset.dr! * ((e as MouseEvent).shiftKey ? 6 : 1);
+    m.setSensitivityDb(Math.max(-50, Math.min(30, m.getActiveReferenceLevel() + step)));
+    show();
+  });
+  // the look, the layout and the DR from elsewhere (the knob, AUTO RANGE) change without telling: a look each second
+  show();
+  setInterval(() => { if (box.isConnected) show(); }, 1000);
 }

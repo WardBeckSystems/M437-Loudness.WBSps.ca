@@ -36,3 +36,10 @@
 #dbfsStage .dbfs-vu-mod .ir-vu[data-ir-vu="vu_r"]::after { content: 'R'; }
 /* the aluminium back on the loudness modules (user, 2026-12-06: "it is missing the aluminium", after "no metal on the
    loudness panels" earlier the same day): the theme's extrusion at every module's edges, as on every rack */
+
+/* DR ▲ / ▼ on the VU module (init-canvas.ts wireDr): in the APK look and when the meter is not on the screen */
+.dbfs-vu-mod .dbfs-dr { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 6px auto 0; }
+.dbfs-vu-mod .dbfs-dr[hidden] { display: none; }
+.dbfs-vu-mod .dbfs-dr-name { font: 700 0.6rem/1 'Helvetica Neue', Helvetica, Arial, sans-serif; letter-spacing: 0.1em; color: var(--wbs-ink, #e6eaee); opacity: 0.85; }
+.dbfs-vu-mod .dbfs-dr-key { width: 34px; height: 24px; margin: 0; padding: 0; font-size: 0.7rem; }
+.dbfs-vu-mod .dbfs-dr-val { font: 700 0.75rem/1 'Courier New', monospace; color: #ffb347; min-width: 3ch; text-align: center; }

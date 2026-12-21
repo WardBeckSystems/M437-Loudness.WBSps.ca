@@ -47,10 +47,13 @@ export function computeLayout(v: DbfsView): ScopeLayout {
   const H = v.height;
   const dpr = v.devicePixelRatio || 1;
 
-  const padR = 28 * dpr;
   // The scope is modules (user, 2026-12-06: "the loudness analyzer should be modular now"). The plot keeps clear of
   // each module's top (WBS · screw · model) and its foot (dbfs-modules.css).
   const tiny = TINY?.matches ?? false;
+  // On a phone the plot runs nearly to its right edge and the scale's numbers sit close to it (user, 2026-12-21: "the
+  // loudness meter scale number can be padded less"): no room is wasted on a small screen.
+  const padR = (tiny ? 10 : 28) * dpr;
+  const scaleGap = (tiny ? 8 : 22) * dpr;
   const padT = (18 + (tiny ? 0 : 22)) * dpr;
   const padB = (26 + (tiny ? 0 : 24)) * dpr;
   // The scale has numbers only. The left margin is as wide as they need (user, 2026-12-05: "the scale and the text of
@@ -61,7 +64,7 @@ export function computeLayout(v: DbfsView): ScopeLayout {
   // The industry hints are below their numbers, in brackets (user, 2026-12-05: "i miss the industry hints here. put
   // them below in brackets"). They are smaller. The margin is also as wide as the longest hint.
   const hintFont = Math.round(Math.max(6 * dpr, scaleFont * 0.5));
-  const padL = Math.round(Math.max(scaleFont * 0.62 * 3, hintFont * 0.62 * LONGEST_HINT) + 22 * dpr);
+  const padL = Math.round(Math.max(scaleFont * 0.62 * 3, hintFont * 0.62 * LONGEST_HINT) + scaleGap);
   const plotW = Math.max(10, W - padL - padR);
   const plotH = Math.max(10, H - padT - padB);
 

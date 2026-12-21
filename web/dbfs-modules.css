@@ -43,3 +43,18 @@
 .dbfs-vu-mod .dbfs-dr-name { font: 700 0.6rem/1 'Helvetica Neue', Helvetica, Arial, sans-serif; letter-spacing: 0.1em; color: var(--wbs-ink, #e6eaee); opacity: 0.85; }
 .dbfs-vu-mod .dbfs-dr-key { width: 34px; height: 24px; margin: 0; padding: 0; font-size: 0.7rem; }
 .dbfs-vu-mod .dbfs-dr-val { font: 700 0.75rem/1 'Courier New', monospace; color: #ffb347; min-width: 3ch; text-align: center; }
+
+/* A phone on its side (user, 2026-12-21: "when in small vertical mode the yellow sections highlighted here are wasted
+   vertical space", "make the vertical needle meters as tall as the entire chart, top to bottom, so L and R can be on
+   the metal", "bigger vertical vu when sideways and small"): the VU module widens so its two meters run the whole
+   height between its top and bottom rails, in their own proportions (the dial's viewBox, 144 × 420: 2.9167 tall to
+   1 wide), and the L / R letters stand on the bottom rail. The 0 is no longer lined up with 0 VU of the scale: the
+   meters take all the height there is. Same phone query as dbfs/layout.ts (TINY), on its side only. */
+@media (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
+  #dbfsStage > .dbfs-vu-mod { aspect-ratio: 0.77; padding: 20px 12px !important; }
+  #dbfsStage .dbfs-vu-mod .ir-vu { --vu-width: min(calc(100cqh / 2.9167), calc(50cqw - 5px));
+    top: 50% !important; width: var(--vu-width) !important; height: calc(var(--vu-width) * 2.9167) !important; margin-top: 0; }
+  /* the letters on the bottom rail: 20 px of module below the panel, the rail its last 18 px */
+  #dbfsStage .dbfs-vu-mod .ir-vu::after { top: calc(50% + 50cqh + 11px); transform: translateY(-50%); }
+  /* (its colour under the LEITCH theme: css/themes/leitch.css of the XTM) */
+}

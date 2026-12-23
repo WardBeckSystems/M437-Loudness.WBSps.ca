@@ -4,6 +4,7 @@
  *
  * Why: they change in each frame, so they are not on the graph layer. Used by: render.ts.
  */
+import { wireframeInk } from './palette-wireframe';
 import type { DbfsView } from '../dbfs-view';
 import type { ScopeLayout } from './layout';
 
@@ -11,7 +12,7 @@ import type { ScopeLayout } from './layout';
 export function drawCursorTrace(v: DbfsView, ctx: CanvasRenderingContext2D, L: ScopeLayout): void {
   const { dpr, padL, padT, plotW, plotH } = L;
   if (v.showCursorTrace && v.hoverHorizontalPosition !== null && v.hoverHorizontalPosition >= padL && v.hoverHorizontalPosition <= padL + plotW) {
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.6)';
+    ctx.strokeStyle = wireframeInk('rgba(56, 189, 248, 0.6)', 'rgba(255, 255, 255, 0.5)');
     ctx.lineWidth = 1 * dpr;
     ctx.setLineDash([3 * dpr, 3 * dpr]);
     ctx.beginPath();
@@ -50,7 +51,7 @@ export function drawLeadingDots(v: DbfsView, ctx: CanvasRenderingContext2D, L: S
 
   // The halo and the dot of the loudness.
   if (v.showLufs) {
-    dot(ctx, curX, curYM, 7 * dpr, 'rgba(244, 144, 44, 0.35)');
+    dot(ctx, curX, curYM, 7 * dpr, wireframeInk('rgba(244, 144, 44, 0.35)', 'rgba(255, 255, 255, 0.5)'));
     dot(ctx, curX, curYM, 4.2 * dpr, v.PAL.lineLufs);
     dot(ctx, curX, curYM, 1.8 * dpr, '#ffffff');
   }

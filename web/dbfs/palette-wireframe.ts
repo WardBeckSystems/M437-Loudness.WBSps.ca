@@ -5,6 +5,9 @@
  * Why: the chart matches the look (user, 2026-12-23: "loudness should match wireframe with balc and white"). Used by:
  * palette.ts.
  */
+/** Gives `colour`, or in the line-drawing looks (wireframe, blueprint) the white (or grey) ink that replaces it. Why: the colours written in the drawing files are not in the palette. */
+export const wireframeInk = (colour: string, wireframe = '#ffffff'): string => (document.body.matches('.theme-wireframe, .theme-blueprint') ? wireframe : colour);
+
 export const PAL_WIREFRAME: Record<string, string> = {
   bg: '#000000',
   grid: '#404040',

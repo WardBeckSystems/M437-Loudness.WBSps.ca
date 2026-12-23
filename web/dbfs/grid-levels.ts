@@ -5,6 +5,7 @@
  * Why: the grid, the layout (the margin for the hints) and the scale use the same list.
  * Used by: graph.ts, layout.ts, reference-lines.ts.
  */
+import { wireframeInk } from './palette-wireframe';
 import type { DbfsView } from '../dbfs-view';
 
 /** One grid level: its dB value, its colours and its label. Why: GRID_DBS is a list of them. */
@@ -45,7 +46,7 @@ export function hintOf(g: GridLevel): string {
 
 /** Gives the levels that show. The 0 dBFS line needs show0DbfsLine; the levels above 0 need the sum trace (requirement 8). Why: drawGraph draws only these. */
 export function activeGridDbs(v: DbfsView): GridLevel[] {
-  return GRID_DBS.filter(g => {
+  return GRID_DBS.map(level => ({ ...level, lineCol: wireframeInk(level.lineCol, level.bold ? '#808080' : '#303030'), labelCol: wireframeInk(level.labelCol, level.bold ? '#ffffff' : '#a0a0a0') })).filter(g => {
     if (g.db === 0 && !v.show0DbfsLine) return false;
     if (g.db > 0 && !v.showSum) return false;
     return true;

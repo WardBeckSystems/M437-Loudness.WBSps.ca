@@ -4,6 +4,7 @@
  *
  * Why: the markers are a live overlay, drawn on top of the graph in each frame. Used by: render.ts.
  */
+import { wireframeInk } from './palette-wireframe';
 import type { DbfsView } from '../dbfs-view';
 import type { ScopeLayout } from './layout';
 import { isWarpedMode } from './time-modes';
@@ -95,7 +96,7 @@ export function drawMinuteMarkers(v: DbfsView, ctx: CanvasRenderingContext2D, L:
     // 1. The vertical minute line.
     ctx.beginPath();
     ctx.setLineDash([3 * dpr, 3 * dpr]);
-    ctx.strokeStyle = isMcCurdy ? 'rgba(185, 28, 28, 0.45)' : 'rgba(56, 189, 248, 0.4)';
+    ctx.strokeStyle = wireframeInk(isMcCurdy ? 'rgba(185, 28, 28, 0.45)' : 'rgba(56, 189, 248, 0.4)', 'rgba(255, 255, 255, 0.5)');
     ctx.lineWidth = 1.0 * dpr;
     ctx.moveTo(x, padT);
     ctx.lineTo(x, padT + plotH);
@@ -131,7 +132,7 @@ export function drawMinuteMarkers(v: DbfsView, ctx: CanvasRenderingContext2D, L:
     const ss = String(d.getSeconds()).padStart(2, '0');
     const timeLabel = `${hh}:${mm}:${ss}`;
 
-    ctx.strokeStyle = isMcCurdy ? 'rgba(185, 28, 28, 0.7)' : 'rgba(56, 189, 248, 0.7)';
+    ctx.strokeStyle = wireframeInk(isMcCurdy ? 'rgba(185, 28, 28, 0.7)' : 'rgba(56, 189, 248, 0.7)', 'rgba(255, 255, 255, 0.5)');
     ctx.lineWidth = 1.2 * dpr;
     ctx.beginPath();
     ctx.moveTo(x, padT + plotH);
@@ -140,7 +141,7 @@ export function drawMinuteMarkers(v: DbfsView, ctx: CanvasRenderingContext2D, L:
 
     // Draw the label only when it is far enough from the edges.
     if (maxX - x > 32 * dpr && x - padL > 24 * dpr) {
-      drawLabel(ctx, timeLabel, font, isMcCurdy ? '#7f1d1d' : '#38bdf8', x, padT + plotH + 6 * dpr);
+      drawLabel(ctx, timeLabel, font, wireframeInk(isMcCurdy ? '#7f1d1d' : '#38bdf8'), x, padT + plotH + 6 * dpr);
     }
 
     ctx.restore();

@@ -75,7 +75,7 @@ class WatermarkCard {
   /** Writes the detection into the card and connects its close and copy keys. Why: show calls it for a new detection. */
   private render(d: WatermarkDetection): void {
     if (!this.el) return;
-    const when = new Date(watermarkFeed.localMs(d));
+    const when = new Date(watermarkFeed.localMilliseconds(d));
     const where = d.offset_s == null ? '' : (d.kind === 'id3' ? `PTS ${d.offset_s.toFixed(3)} s` : `${d.offset_s.toFixed(2)} s in`);
     const rows = (d.fields.length ? d.fields : [d.code])
       .map((f, i) => `<div class="ntp-receipt-row"><span class="ntp-lbl">${i + 1}</span><span class="ntp-val mono wm-field">${esc(f)}</span></div>`)

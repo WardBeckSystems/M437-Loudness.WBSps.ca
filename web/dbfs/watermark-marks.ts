@@ -83,7 +83,7 @@ export function drawWatermarkMarks(v: DbfsView, ctx: CanvasRenderingContext2D, L
   const y = Math.round(padT + 9 * dpr);
 
   for (const d of list) {
-    const ageSec = (nowMs - watermarkFeed.localMs(d)) / 1000;
+    const ageSec = (nowMs - watermarkFeed.localMilliseconds(d)) / 1000;
     if (ageSec < 0 || ageSec > capSec) continue;
     const tau = Math.max(0, Math.min(1, ageSec / capSec));
     const u = !warped ? tau : (tau <= 0.00001 ? 0 : Math.log(1 + beta * tau) / logBetaDenom);

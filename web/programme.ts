@@ -1,6 +1,6 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /**
- * The state of the M437 PROGRAMME loudness of ATSC A/85, measured in the Tap (Loudness.WBSps.ca/rust): the poll of
+ * The state of the M437 PROGRAMME loudness of ATSC (Advanced Television Systems Committee) A/85, measured in the Tap (Loudness.WBSps.ca/rust): the poll of
  * GET /api/programme, and the flow it measures, which is the flow these meters show.
  *
  * Why: A/85:2026-07 measures long-form content by its dialogue (5.1.1, 5.2.2, 5.2.4), with BS.1770 and no relative
@@ -20,12 +20,12 @@ export interface Programme {
   flow: string;
   state: string;
   error: string;
-  /** PROGRAMME, LKFS; null before the first block counts (the Tap holds a block 12 s, for Whisper). */
+  /** PROGRAMME, LKFS (Loudness K-weighted relative to Full Scale); null before the first block counts (the Tap holds a block 12 s, for Whisper). */
   programme: number | null;
   full: number | null;
-  /** A/85 5.2.7: PROGRAMME of the Lo/Ro downmix of a 5.1 flow (−3 dB centre and surrounds); null for other flows. */
+  /** A/85 5.2.7: PROGRAMME of the Lo/Ro downmix of a 5.1 flow (−3 decibels centre and surrounds); null for other flows. */
   downmix?: number | null;
-  /** downmix − programme, dB: above 0 the stereo listener hears it louder (the "build-up", up to 3 dB). */
+  /** downmix − programme, decibels: above 0 the stereo listener hears it louder (the "build-up", up to 3 decibels). */
   buildup?: number | null;
   /** The share of the counted blocks with speech, 0 … 1. */
   speech: number;
@@ -36,7 +36,7 @@ export interface Programme {
   dialnorm_from: string;
   /** The dialnorm that agrees with the reading. */
   dialnorm_for: number | null;
-  /** dialnorm within ±2 dB of PROGRAMME (A/85 section 6); null before a reading. */
+  /** dialnorm within ±2 decibels of PROGRAMME (A/85 section 6); null before a reading. */
   agree: boolean | null;
   /** The phrases with words, [start, end] unix s. */
   marks: [number, number][];
@@ -46,59 +46,59 @@ export interface Programme {
   now: number;
 }
 
-const ON_MS = 1000, GONE_MS = 15000;
+const ON_MILLISECONDS = 1000, GONE_MILLISECONDS = 15000;
 
 class ProgrammeState {
-  p: Programme | null = null;
-  private skewMs = 0;
+  programmeState: Programme | null = null;
+  private skewMilliseconds = 0;
   private shownBy: Element[] = [];
   private timer = 0;
   private told = '';
 
   /** Polls while `el` shows. */
-  watch(el: Element): void {
-    this.shownBy.push(el);
+  watch(element: Element): void {
+    this.shownBy.push(element);
     if (!this.timer) void this.tick();
   }
 
-  /** A time of the Tap (unix s) on this page's clock, ms. */
-  localMs(at: number): number { return at * 1000 - this.skewMs; }
+  /** A time of the Tap (unix s) on this page's clock, milliseconds. */
+  localMilliseconds(at: number): number { return at * 1000 - this.skewMilliseconds; }
 
   private async tick(): Promise<void> {
-    const on = this.shownBy.some((e) => isShown(e));
+    const on = this.shownBy.some((shown) => isShown(shown));
     if (on) await this.poll();
-    this.timer = window.setTimeout(() => void this.tick(), !on || this.p ? ON_MS : GONE_MS);
+    this.timer = window.setTimeout(() => void this.tick(), !on || this.programmeState ? ON_MILLISECONDS : GONE_MILLISECONDS);
   }
 
   /** Gets the reading, and names the flow first when the meters show another one. */
   private async poll(): Promise<void> {
     try {
       const flow = audio.mxlFeed?.flowId ?? '';
-      if (flow && flow !== this.told && flow !== this.p?.flow) {
+      if (flow && flow !== this.told && flow !== this.programmeState?.flow) {
         await this.set({ flow });
       } else {
-        const r = await fetch(`${tapBase()}/api/programme`, { cache: 'no-store' });
-        if (!r.ok) throw new Error(String(r.status));
-        this.take(await r.json());
+        const response = await fetch(`${tapBase()}/api/programme`, { cache: 'no-store' });
+        if (!response.ok) throw new Error(String(response.status));
+        this.take(await response.json());
       }
       this.told = flow;
     } catch {
-      this.p = null;
+      this.programmeState = null;
     }
   }
 
-  private take(p: Programme): void {
-    this.p = p;
-    this.skewMs = p.now * 1000 - Date.now();
+  private take(programmeState: Programme): void {
+    this.programmeState = programmeState;
+    this.skewMilliseconds = programmeState.now * 1000 - Date.now();
   }
 
   /** Sends a change (flow, dialnorm 1 … 31, clear). Gives the error text, or ''. */
   async set(change: { flow?: string; dialnorm?: number; clear?: true }): Promise<string> {
     try {
-      const r = await fetch(`${tapBase()}/api/programme`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(change) });
-      const j = await r.json();
-      if (!r.ok) return String(j?.error ?? r.status);
-      this.take(j);
+      const response = await fetch(`${tapBase()}/api/programme`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(change) });
+      const reply = await response.json();
+      if (!response.ok) return String(reply?.error ?? response.status);
+      this.take(reply);
       return '';
     } catch { return 'NO TAP'; }
   }
@@ -108,12 +108,12 @@ class ProgrammeState {
 export const programme = new ProgrammeState();
 
 /**
- * The name of what the meters (and the loudness chart) read now, in capitals, max. 18 characters: NO INPUT when
+ * The name of what the meters (and the loudness chart) read now, in capitals, maximum 18 characters: NO INPUT when
  * nothing. Why: the PROGRAMME label names its source (user, 2026-12-17).
  */
 export function meterName(): string {
-  const a = audio as unknown as { sourceType?: string; meterLabel?: string; mxlFeed?: { flowId?: string } | null };
-  if (!a.sourceType || a.sourceType === 'none') return 'NO INPUT';
-  const n = (a.meterLabel || a.mxlFeed?.flowId || '').trim().toUpperCase();
-  return n.length > 18 ? `${n.slice(0, 17)}…` : n;
+  const source = audio as unknown as { sourceType?: string; meterLabel?: string; mxlFeed?: { flowId?: string } | null };
+  if (!source.sourceType || source.sourceType === 'none') return 'NO INPUT';
+  const name = (source.meterLabel || source.mxlFeed?.flowId || '').trim().toUpperCase();
+  return name.length > 18 ? `${name.slice(0, 17)}…` : name;
 }

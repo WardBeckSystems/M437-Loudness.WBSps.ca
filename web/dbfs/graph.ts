@@ -7,7 +7,7 @@
 import type { DbfsView } from '../dbfs-view';
 import type { ScopeLayout } from './layout';
 import { applyThemePalette } from './palette';
-import { activeGridDbs } from './grid-levels';
+import { activeGridLevels } from './grid-levels';
 import { drawTimeAxis } from './time-axis';
 import { computeTraceWindow } from './trace-window';
 import { computeTraceStyles } from './trace-styles';
@@ -17,27 +17,27 @@ import { glScope, glBegin, glShow, glUnder, glPhase } from './gl-traces';
 import { drawLoudnessZone, drawReferenceLines } from './reference-lines';
 
 /**
- * Draws the graph layer and gives the context it drew on: the shown canvas itself on the GPU path when `direct` (no
+ * Draws the graph layer and gives the context it drew on: the shown canvas itself on the GPU (Graphics Processing Unit) path when `direct` (no
  * text to draw in this frame), else the off-screen graph canvas, which renderFrame copies to the shown canvas. Gives
  * null when there is no graph context, and then render stops. Why: renderFrame calls it for each frame.
  */
-export function drawGraph(v: DbfsView, L: ScopeLayout, direct: boolean): CanvasRenderingContext2D | null {
-  if (!v.graphContext) return null;
-  v.graphDirty = false;
+export function drawGraph(view: DbfsView, layout: ScopeLayout, direct: boolean): CanvasRenderingContext2D | null {
+  if (!view.graphContext) return null;
+  view.graphDirty = false;
 
   // The palette follows the page's theme (McCurdy = cream paper).
-  const mc = applyThemePalette(v);
+  const mc = applyThemePalette(view);
 
-  const grid = activeGridDbs(v);
+  const grid = activeGridLevels(view);
 
   // The span of the time scale.
-  const capSec = v.getActiveSpanSeconds();
-  const beta = v.beta || (v.timeMode === 'super_log' ? 60 : 15);
-  const logBetaDenom = v.logBetaDenominator || Math.log(1 + beta);
+  const spanSeconds = view.getActiveSpanSeconds();
+  const beta = view.beta || (view.timeMode === 'super_log' ? 60 : 15);
+  const logBetaDenominator = view.logBetaDenominator || Math.log(1 + beta);
 
   // The range of samples that shows.
-  const win = computeTraceWindow(v, L, capSec, beta, logBetaDenom);
-  const phase = !!win && v.plotPhase && win.minX < L.maxX;
+  const traceWindow = computeTraceWindow(view, layout, spanSeconds, beta, logBetaDenominator);
+  const phase = !!traceWindow && view.plotPhase && traceWindow.leftEdge < layout.rightEdge;
 
   // On the GPU when it can (XTM.WBSps.ca#113): three layers stacked in the page (gl-traces.ts): under, the background
   // and the time axis (drawn again only on a change); the WebGL layer, the traces and the phase plot; and this graph
@@ -46,32 +46,32 @@ export function drawGraph(v: DbfsView, L: ScopeLayout, direct: boolean): CanvasR
   // no font set or text draw makes the page calculate its styles (XTM.WBSps.ca#98), and no whole frame is copied
   // (that copy was most of the main-thread time left, #113). A frame with text (a hover badge, the zoom badge) is
   // drawn on the off-screen graph canvas and copied, as before.
-  const gs = glScope(v);
-  let ctx = v.graphContext;
-  if (gs && glBegin(gs, L)) {
-    if (direct && v.context) ctx = v.context;
-    ctx.clearRect(0, 0, L.W, L.H);
+  const gs = glScope(view);
+  let drawing = view.graphContext;
+  if (gs && glBegin(gs, layout)) {
+    if (direct && view.context) drawing = view.context;
+    drawing.clearRect(0, 0, layout.width, layout.height);
     glShow(gs, true);
-    glUnder(gs, v, L, capSec, beta, logBetaDenom);
-    if (win) drawTraces(v, ctx, L, win, computeTraceStyles(v, ctx, L), mc, gs);
-    if (phase) { glPhase(gs, v, L, win!, mc); drawPhaseLabels(v, ctx, L); }
+    glUnder(gs, view, layout, spanSeconds, beta, logBetaDenominator);
+    if (traceWindow) drawTraces(view, drawing, layout, traceWindow, computeTraceStyles(view, drawing, layout), mc, gs);
+    if (phase) { glPhase(gs, view, layout, traceWindow!, mc); drawPhaseLabels(view, drawing, layout); }
   } else {
     glShow(gs, false);
-    ctx.clearRect(0, 0, L.W, L.H);
-    // The background is translucent, so the module's plate shows (user, 2026-12-06: "this graph bg should be translucent").
+    drawing.clearRect(0, 0, layout.width, layout.height);
+    // The background is translucent, so the module's plate shows (user, 2026-12-06: "this graph background should be translucent").
     // McCurdy paper is solid: the wood behind it made the traces hard to read (user, 2026-12-10: "the visibility is weird").
-    ctx.globalAlpha = document.body.classList.contains('theme-mccurdy') ? 1 : 0.55;
-    ctx.fillStyle = v.PAL.bg;
-    ctx.fillRect(0, 0, L.W, L.H);
-    ctx.globalAlpha = 1;
-    drawTimeAxis(v, ctx, L, capSec, beta, logBetaDenom);
-    if (win) {
-      drawTraces(v, ctx, L, win, computeTraceStyles(v, ctx, L), mc);
-      if (phase) drawPhasePlot(v, ctx, L, win, mc);
+    drawing.globalAlpha = document.body.classList.contains('theme-mccurdy') ? 1 : 0.55;
+    drawing.fillStyle = view.PAL.bg;
+    drawing.fillRect(0, 0, layout.width, layout.height);
+    drawing.globalAlpha = 1;
+    drawTimeAxis(view, drawing, layout, spanSeconds, beta, logBetaDenominator);
+    if (traceWindow) {
+      drawTraces(view, drawing, layout, traceWindow, computeTraceStyles(view, drawing, layout), mc);
+      if (phase) drawPhasePlot(view, drawing, layout, traceWindow, mc);
     }
   }
 
-  drawLoudnessZone(ctx, L, mc);
-  drawReferenceLines(v, ctx, L, grid, mc);
-  return ctx;
+  drawLoudnessZone(drawing, layout, mc);
+  drawReferenceLines(view, drawing, layout, grid, mc);
+  return drawing;
 }

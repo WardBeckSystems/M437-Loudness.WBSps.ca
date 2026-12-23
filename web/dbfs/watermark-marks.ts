@@ -14,7 +14,7 @@ import { cachedLayer } from './layer-cache';
 
 
 /** A marker on the screen, for the hit test. Why: pointer-input.ts finds the marker below the pointer. */
-export interface VisibleWatermark { d: WatermarkDetection; x: number; y: number; radius: number }
+export interface VisibleWatermark { detection: WatermarkDetection; horizontal: number; vertical: number; radius: number }
 
 /** The markers drawn in the last frame. Why: watermarkHit tests against them. */
 const visible: VisibleWatermark[] = [];
@@ -22,21 +22,21 @@ const visible: VisibleWatermark[] = [];
 let hovered: WatermarkDetection | null = null;
 
 /** Sets the hovered detection. Why: pointer-input.ts calls it on each move. */
-export function setHoveredWatermark(d: WatermarkDetection | null): void { hovered = d; }
+export function setHoveredWatermark(detection: WatermarkDetection | null): void { hovered = detection; }
 
 /** Gives the marker at (x, y), or null. Why: pointer-input.ts shows or pins its card. */
-export function watermarkHit(x: number, y: number): VisibleWatermark | null {
-  for (let i = visible.length - 1; i >= 0; i--) {
-    const m = visible[i];
-    if (Math.abs(x - m.x) <= m.radius && Math.abs(y - m.y) <= m.radius * 1.6) return m;
+export function watermarkHit(horizontal: number, vertical: number): VisibleWatermark | null {
+  for (let index = visible.length - 1; index >= 0; index--) {
+    const mark = visible[index];
+    if (Math.abs(horizontal - mark.horizontal) <= mark.radius && Math.abs(vertical - mark.vertical) <= mark.radius * 1.6) return mark;
   }
   return null;
 }
 
-/** Gives the value of a CSS custom property of the page, or the fallback. Why: the marker uses the theme's green. */
+/** Gives the value of a CSS (Cascading Style Sheets) custom property of the page, or the fallback. Why: the marker uses the theme's green. */
 function token(name: string, fallback: string): string {
-  const v = getComputedStyle(document.body).getPropertyValue(name).trim();
-  return v || fallback;
+  const styles = getComputedStyle(document.body).getPropertyValue(name).trim();
+  return styles || fallback;
 }
 
 /** The owner of the cached flags. */
@@ -47,67 +47,67 @@ const flagOwner = {};
  *
  * Why: drawWatermarkMarks copies it; buildFlag draws it again only when the pixel ratio or the theme's green changes.
  */
-function flagSprite(dpr: number, green: string, hot: boolean): HTMLCanvasElement | null {
-  const s = (hot ? 7 : 6) * dpr, blur = (hot ? 10 : 6) * dpr;
-  const half = Math.ceil(s + blur * 2);
-  return cachedLayer(flagOwner, hot ? 'hot' : 'flag', `${dpr}|${green}`, 2 * half, 2 * half, (c) => buildFlag(c, half, s, blur, dpr, green));
+function flagSprite(pixelRatio: number, green: string, hot: boolean): HTMLCanvasElement | null {
+  const size = (hot ? 7 : 6) * pixelRatio, blur = (hot ? 10 : 6) * pixelRatio;
+  const half = Math.ceil(size + blur * 2);
+  return cachedLayer(flagOwner, hot ? 'hot' : 'flag', `${pixelRatio}|${green}`, 2 * half, 2 * half, (canvas) => buildFlag(canvas, half, size, blur, pixelRatio, green));
 }
 
 /** Draws one flag, its glow and its 'N' around (half, half) on the cached canvas. Why: flagSprite caches it. */
-function buildFlag(ctx: CanvasRenderingContext2D, half: number, s: number, blur: number, dpr: number, green: string): void {
-  ctx.shadowColor = green;
-  ctx.shadowBlur = blur;
-  ctx.fillStyle = green;
-  ctx.beginPath();
-  ctx.roundRect(half - s, half - s, 2 * s, 2 * s, 2 * dpr);
-  ctx.fill();
-  ctx.shadowBlur = 0;
-  ctx.fillStyle = '#04140a';
-  ctx.font = `bold ${Math.round(9 * dpr)}px ui-monospace, "SF Mono", monospace`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('N', half, half + 0.5 * dpr);
+function buildFlag(drawing: CanvasRenderingContext2D, half: number, size: number, blur: number, pixelRatio: number, green: string): void {
+  drawing.shadowColor = green;
+  drawing.shadowBlur = blur;
+  drawing.fillStyle = green;
+  drawing.beginPath();
+  drawing.roundRect(half - size, half - size, 2 * size, 2 * size, 2 * pixelRatio);
+  drawing.fill();
+  drawing.shadowBlur = 0;
+  drawing.fillStyle = '#04140a';
+  drawing.font = `bold ${Math.round(9 * pixelRatio)}px ui-monospace, "SF Mono", monospace`;
+  drawing.textAlign = 'center';
+  drawing.textBaseline = 'middle';
+  drawing.fillText('N', half, half + 0.5 * pixelRatio);
 }
 
 /** Draws a line and an 'N' flag for each detection in the capture window. Why: renderFrame calls it for each frame. */
-export function drawWatermarkMarks(v: DbfsView, ctx: CanvasRenderingContext2D, L: ScopeLayout, nowMs: number): void {
+export function drawWatermarkMarks(styles: DbfsView, drawing: CanvasRenderingContext2D, layout: ScopeLayout, nowMilliseconds: number): void {
   visible.length = 0;
-  const capSec = v.getActiveSpanSeconds();
-  const list = watermarkFeed.recent(capSec * 1000);
+  const spanSeconds = styles.getActiveSpanSeconds();
+  const list = watermarkFeed.recent(spanSeconds * 1000);
   if (!list.length) return;
-  const { dpr, padL, padT, plotW, plotH, maxX } = L;
-  const beta = v.beta || (v.timeMode === 'super_log' ? 60 : 15);
-  const logBetaDenom = v.logBetaDenominator || Math.log(1 + beta);
-  const warped = isWarpedMode(v.timeMode);
+  const { pixelRatio, paddingLeft, paddingTop, plotWidth, plotHeight, rightEdge } = layout;
+  const beta = styles.beta || (styles.timeMode === 'super_log' ? 60 : 15);
+  const logBetaDenominator = styles.logBetaDenominator || Math.log(1 + beta);
+  const warped = isWarpedMode(styles.timeMode);
   const green = token('--accent-green', '#22c55e');
-  const y = Math.round(padT + 9 * dpr);
+  const vertical = Math.round(paddingTop + 9 * pixelRatio);
 
-  for (const d of list) {
-    const ageSec = (nowMs - watermarkFeed.localMilliseconds(d)) / 1000;
-    if (ageSec < 0 || ageSec > capSec) continue;
-    const tau = Math.max(0, Math.min(1, ageSec / capSec));
-    const u = !warped ? tau : (tau <= 0.00001 ? 0 : Math.log(1 + beta * tau) / logBetaDenom);
-    const x = Math.round(padL + plotW * (1 - u));
-    if (x < padL || x > maxX) continue;
-    visible.push({ d, x, y, radius: 8 * dpr });
-    const hot = hovered === d;
+  for (const detection of list) {
+    const ageSeconds = (nowMilliseconds - watermarkFeed.localMilliseconds(detection)) / 1000;
+    if (ageSeconds < 0 || ageSeconds > spanSeconds) continue;
+    const fraction = Math.max(0, Math.min(1, ageSeconds / spanSeconds));
+    const scaled = !warped ? fraction : (fraction <= 0.00001 ? 0 : Math.log(1 + beta * fraction) / logBetaDenominator);
+    const horizontal = Math.round(paddingLeft + plotWidth * (1 - scaled));
+    if (horizontal < paddingLeft || horizontal > rightEdge) continue;
+    visible.push({ detection, horizontal, vertical, radius: 8 * pixelRatio });
+    const hot = hovered === detection;
 
-    ctx.save();
+    drawing.save();
     // A thin line down the plot: where the code is in the loudness.
-    ctx.strokeStyle = green;
-    ctx.globalAlpha = hot ? 0.85 : 0.28;
-    ctx.lineWidth = (hot ? 1.5 : 1) * dpr;
-    ctx.setLineDash([2 * dpr, 3 * dpr]);
-    ctx.beginPath();
-    ctx.moveTo(x + 0.5, y + 6 * dpr);
-    ctx.lineTo(x + 0.5, padT + plotH);
-    ctx.stroke();
-    ctx.setLineDash([]);
+    drawing.strokeStyle = green;
+    drawing.globalAlpha = hot ? 0.85 : 0.28;
+    drawing.lineWidth = (hot ? 1.5 : 1) * pixelRatio;
+    drawing.setLineDash([2 * pixelRatio, 3 * pixelRatio]);
+    drawing.beginPath();
+    drawing.moveTo(horizontal + 0.5, vertical + 6 * pixelRatio);
+    drawing.lineTo(horizontal + 0.5, paddingTop + plotHeight);
+    drawing.stroke();
+    drawing.setLineDash([]);
     // The flag: a lit green "N", drawn once with its glow (cached) and copied. Why: XTM.WBSps.ca#113: no shadowBlur
     // in each frame.
-    ctx.globalAlpha = 1;
-    const flag = flagSprite(dpr, green, hot);
-    if (flag) ctx.drawImage(flag, x - flag.width / 2, y - flag.height / 2);
-    ctx.restore();
+    drawing.globalAlpha = 1;
+    const flag = flagSprite(pixelRatio, green, hot);
+    if (flag) drawing.drawImage(flag, horizontal - flag.width / 2, vertical - flag.height / 2);
+    drawing.restore();
   }
 }

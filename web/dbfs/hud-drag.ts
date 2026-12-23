@@ -6,50 +6,50 @@
  */
 import type { DbfsView } from '../dbfs-view';
 
-/** Lets a pointer or a finger drag the HUD by its header, kept in the wrapper. Why: initCanvas calls it once. */
-export function bindHudDrag(v: DbfsView, container: HTMLElement): void {
+/** Lets a pointer or a finger drag the HUD by its header, kept in the wrapper. Why: initialiseCanvas calls it once. */
+export function bindHudDrag(view: DbfsView, container: HTMLElement): void {
   const hudHeader = container.querySelector('.hud-header');
-  if (!(hudHeader && v.wrapper && v.hudElement)) return;
-  const hudEl = v.hudElement;
-  const wrapEl = v.wrapper;
+  if (!(hudHeader && view.wrapper && view.hudElement)) return;
+  const hudElement = view.hudElement;
+  const wrapperElement = view.wrapper;
   let isDragging = false;
-  let startX = 0, startY = 0;
+  let startHorizontal = 0, startVertical = 0;
   let initialLeft = 0, initialTop = 0;
 
-  hudHeader.addEventListener('pointerdown', (e: any) => {
-    if (e.target.closest('button') || e.target.closest('input')) return;
+  hudHeader.addEventListener('pointerdown', (domEvent: any) => {
+    if (domEvent.target.closest('button') || domEvent.target.closest('input')) return;
     isDragging = true;
-    startX = e.clientX;
-    startY = e.clientY;
-    const rect = hudEl.getBoundingClientRect();
-    const wrapRect = wrapEl.getBoundingClientRect();
-    initialLeft = rect.left - wrapRect.left;
-    initialTop = rect.top - wrapRect.top;
-    try { hudHeader.setPointerCapture(e.pointerId); } catch (_) {}
-    e.preventDefault();
+    startHorizontal = domEvent.clientX;
+    startVertical = domEvent.clientY;
+    const bounds = hudElement.getBoundingClientRect();
+    const wrapperBounds = wrapperElement.getBoundingClientRect();
+    initialLeft = bounds.left - wrapperBounds.left;
+    initialTop = bounds.top - wrapperBounds.top;
+    try { hudHeader.setPointerCapture(domEvent.pointerId); } catch (_) {}
+    domEvent.preventDefault();
   });
 
-  hudHeader.addEventListener('pointermove', (e: any) => {
+  hudHeader.addEventListener('pointermove', (domEvent: any) => {
     if (!isDragging) return;
-    const dx = e.clientX - startX;
-    const dy = e.clientY - startY;
-    const wrapRect = wrapEl.getBoundingClientRect();
-    const hudRect = hudEl.getBoundingClientRect();
-    const maxLeft = Math.max(0, wrapRect.width - hudRect.width);
-    const maxTop = Math.max(0, wrapRect.height - hudRect.height);
+    const dx = domEvent.clientX - startHorizontal;
+    const verticalChange = domEvent.clientY - startVertical;
+    const wrapperBounds = wrapperElement.getBoundingClientRect();
+    const hudBounds = hudElement.getBoundingClientRect();
+    const greatestLeft = Math.max(0, wrapperBounds.width - hudBounds.width);
+    const greatestTop = Math.max(0, wrapperBounds.height - hudBounds.height);
 
-    const newLeft = Math.max(0, Math.min(maxLeft, initialLeft + dx));
-    const newTop = Math.max(0, Math.min(maxTop, initialTop + dy));
+    const newLeft = Math.max(0, Math.min(greatestLeft, initialLeft + dx));
+    const newTop = Math.max(0, Math.min(greatestTop, initialTop + verticalChange));
 
-    hudEl.style.left = `${newLeft}px`;
-    hudEl.style.top = `${newTop}px`;
-    hudEl.style.right = 'auto';
+    hudElement.style.left = `${newLeft}px`;
+    hudElement.style.top = `${newTop}px`;
+    hudElement.style.right = 'auto';
   });
 
-  const stopDrag = (e: any) => {
+  const stopDrag = (domEvent: any) => {
     if (isDragging) {
       isDragging = false;
-      try { hudHeader.releasePointerCapture(e.pointerId); } catch (_) {}
+      try { hudHeader.releasePointerCapture(domEvent.pointerId); } catch (_) {}
     }
   };
   hudHeader.addEventListener('pointerup', stopDrag);

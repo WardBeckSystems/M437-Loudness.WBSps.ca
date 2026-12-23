@@ -1,10 +1,10 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /**
  * ON THE CHART: what the loudness chart draws besides the traces, each a row of the HUD with its checkbox and its value
- * (user, 2026-12-19: "options should include the dialnorm and the labesl and the input name as a new row and etc etc").
+ * (user, 2026-12-19: "options should include the dialnorm and the labesl and the input name as a new row and and so on and so on").
  *
  * - The label's parts: INPUT NAME (what the meters read), PROGRAMME (PROGRAMME or FULL MIX and its loudness), DIALNORM
- *   (DN), DOWNMIX (DMX, a 5.1 flow's stereo downmix). With every part off the label goes.
+ *   (`DN`), DOWNMIX (DMX (Digital Multiplex lighting control), a 5.1 flow's stereo downmix). With every part off the label goes.
  * - The marks: the dialnorm's dashed line, the PROGRAMME trace, the band where someone spoke.
  * - Kept in localStorage (xtm.loudness.marks: the parts turned off).
  *
@@ -29,32 +29,32 @@ let off = new Set<MarkPart>();
 try { off = new Set(JSON.parse(localStorage.getItem(KEY) ?? '[]') as MarkPart[]); } catch { /* storage blocked */ }
 
 /** True while a part is drawn. */
-export const markOn = (p: MarkPart): boolean => !off.has(p);
+export const markOn = (part: MarkPart): boolean => !off.has(part);
 
 /** The HUD rows of ON THE CHART. */
 export const markRowsHtml = (): string => `<div class="hud-divider"></div>
               <div class="hud-section hud-marks">
                 <div class="hud-sec-title">ON THE CHART</div>
-                ${MARK_PARTS.map(([k, name, title]) => `<div class="hud-row" id="hudRowMark_${k}">
+                ${MARK_PARTS.map(([key, name, title]) => `<div class="hud-row" id="hudRowMark_${key}">
                   <label class="hud-toggle-label" title="${title}">
-                    <input type="checkbox" class="hud-chk hud-chk-mark" id="hudChkMark_${k}">
+                    <input type="checkbox" class="hud-chk hud-chk-mark" id="hudChkMark_${key}">
                     <span class="hud-label-mark">${name}</span>
                   </label>
-                  <span class="hud-val-mark" id="hudMark_${k}">--</span>
+                  <span class="hud-val-mark" id="hudMark_${key}">--</span>
                 </div>`).join('')}
               </div>`;
 
 /** Binds the rows' checkboxes in `container`. */
 export function bindMarkParts(container: HTMLElement): void {
-  for (const [k] of MARK_PARTS) {
-    const chk = container.querySelector<HTMLInputElement>(`#hudChkMark_${k}`);
-    const row = container.querySelector<HTMLElement>(`#hudRowMark_${k}`);
-    if (!chk) continue;
-    chk.checked = markOn(k);
-    row?.classList.toggle('trace-off', !chk.checked);
-    chk.addEventListener('change', () => {
-      if (chk.checked) off.delete(k); else off.add(k);
-      row?.classList.toggle('trace-off', !chk.checked);
+  for (const [key] of MARK_PARTS) {
+    const checkbox = container.querySelector<HTMLInputElement>(`#hudChkMark_${key}`);
+    const row = container.querySelector<HTMLElement>(`#hudRowMark_${key}`);
+    if (!checkbox) continue;
+    checkbox.checked = markOn(key);
+    row?.classList.toggle('trace-off', !checkbox.checked);
+    checkbox.addEventListener('change', () => {
+      if (checkbox.checked) off.delete(key); else off.add(key);
+      row?.classList.toggle('trace-off', !checkbox.checked);
       try { localStorage.setItem(KEY, JSON.stringify([...off])); } catch { /* storage blocked */ }
     });
   }
@@ -62,10 +62,10 @@ export function bindMarkParts(container: HTMLElement): void {
 
 const shown = new Map<MarkPart, string>();
 /** Writes a part's value in its row (only when it changed). */
-export function showMark(p: MarkPart, text: string): void {
-  if (shown.get(p) === text) return;
-  const el = document.getElementById(`hudMark_${p}`);
-  if (!el) return;
-  shown.set(p, text);
-  el.textContent = text;
+export function showMark(part: MarkPart, text: string): void {
+  if (shown.get(part) === text) return;
+  const element = document.getElementById(`hudMark_${part}`);
+  if (!element) return;
+  shown.set(part, text);
+  element.textContent = text;
 }

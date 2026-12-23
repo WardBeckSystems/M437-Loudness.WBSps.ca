@@ -6,69 +6,69 @@
  * Used by: dbfs-view.ts.
  */
 import type { DbfsView } from '../dbfs-view';
-import { pyrPush } from './pyramid';
+import { pyramidPush } from './pyramid';
 
 /** Makes each history ring buffer again with n entries (levels at −60, phase at +1). Why: the constructor and resizeBuffer need empty buffers. */
-export function allocHistories(v: DbfsView, n: number): void {
-  v.historyLeft = new Float32Array(n).fill(-60);
-  v.historyRight = new Float32Array(n).fill(-60);
-  v.historySum = new Float32Array(n).fill(-60);
-  v.historyDifference = new Float32Array(n).fill(-60);
-  v.historyNormalizedLeft = new Float32Array(n).fill(-60);
-  v.historyNormalizedRight = new Float32Array(n).fill(-60);
-  v.historyNormalizedSum = new Float32Array(n).fill(-60);
-  v.historyNormalizedDifference = new Float32Array(n).fill(-60);
-  v.historyLufsMomentary = new Float32Array(n).fill(-60);
-  v.historyLufsShortTerm = new Float32Array(n).fill(-60);
-  v.historyLufsIntegrated = new Float32Array(n).fill(-60);
-  v.historyPhase = new Float32Array(n).fill(1.0);
+export function allocateHistories(view: DbfsView, size: number): void {
+  view.historyLeft = new Float32Array(size).fill(-60);
+  view.historyRight = new Float32Array(size).fill(-60);
+  view.historySum = new Float32Array(size).fill(-60);
+  view.historyDifference = new Float32Array(size).fill(-60);
+  view.historyNormalizedLeft = new Float32Array(size).fill(-60);
+  view.historyNormalizedRight = new Float32Array(size).fill(-60);
+  view.historyNormalizedSum = new Float32Array(size).fill(-60);
+  view.historyNormalizedDifference = new Float32Array(size).fill(-60);
+  view.historyLufsMomentary = new Float32Array(size).fill(-60);
+  view.historyLufsShortTerm = new Float32Array(size).fill(-60);
+  view.historyLufsIntegrated = new Float32Array(size).fill(-60);
+  view.historyPhase = new Float32Array(size).fill(1.0);
 }
 
 /** Changes the size of the ring buffers and empties them. Why: a new capture speed or length needs a new size. */
-export function resizeBuffer(v: DbfsView, newSize: number): void {
-  if (v.bufferSize === newSize) return;
-  v.bufferSize = newSize;
-  allocHistories(v, newSize);
-  v.head = 0;
-  v.count = 0;
-  v.lastPushTime = 0;
-  v.pushAccumulator = 0;
-  v.graphDirty = true;
+export function resizeBuffer(view: DbfsView, newSize: number): void {
+  if (view.bufferSize === newSize) return;
+  view.bufferSize = newSize;
+  allocateHistories(view, newSize);
+  view.head = 0;
+  view.count = 0;
+  view.lastPushTime = 0;
+  view.pushAccumulator = 0;
+  view.graphDirty = true;
 }
 
 /** Empties the history, the envelopes, the maxima and the clip counts. Why: the scope's CLEAR starts the scope again. */
-export function clearHistory(v: DbfsView): void {
-  v.head = 0;
-  v.count = 0;
-  v.lastPushTime = 0;
-  v.pushAccumulator = 0;
-  v.historyLeft.fill(-60);
-  v.historyRight.fill(-60);
-  v.historySum.fill(-60);
-  v.historyDifference.fill(-60);
-  v.historyNormalizedLeft.fill(-60);
-  v.historyNormalizedRight.fill(-60);
-  v.historyNormalizedSum.fill(-60);
-  v.historyNormalizedDifference.fill(-60);
-  v.historyLufsMomentary.fill(-60);
-  v.historyLufsShortTerm.fill(-60);
-  v.historyLufsIntegrated.fill(-60);
-  v.envelopeLeft = -60;
-  v.envelopeRight = -60;
-  v.envelopeSum = -60;
-  v.envelopeDifference = -60;
-  v.envelopeLufsMomentary = -60;
-  v.envelopeLufsShortTerm = -60;
-  v.normalizedLeft = -60;
-  v.normalizedRight = -60;
-  v.normalizedSum = -60;
-  v.normalizedDifference = -60;
-  v.peakMaximumLeft = -60;
-  v.peakMaximumRight = -60;
-  v.lufsMaximumMomentary = -60;
-  v.clipCountLeft = 0;
-  v.clipCountRight = 0;
-  v.graphDirty = true;
+export function clearHistory(view: DbfsView): void {
+  view.head = 0;
+  view.count = 0;
+  view.lastPushTime = 0;
+  view.pushAccumulator = 0;
+  view.historyLeft.fill(-60);
+  view.historyRight.fill(-60);
+  view.historySum.fill(-60);
+  view.historyDifference.fill(-60);
+  view.historyNormalizedLeft.fill(-60);
+  view.historyNormalizedRight.fill(-60);
+  view.historyNormalizedSum.fill(-60);
+  view.historyNormalizedDifference.fill(-60);
+  view.historyLufsMomentary.fill(-60);
+  view.historyLufsShortTerm.fill(-60);
+  view.historyLufsIntegrated.fill(-60);
+  view.envelopeLeft = -60;
+  view.envelopeRight = -60;
+  view.envelopeSum = -60;
+  view.envelopeDifference = -60;
+  view.envelopeLufsMomentary = -60;
+  view.envelopeLufsShortTerm = -60;
+  view.normalizedLeft = -60;
+  view.normalizedRight = -60;
+  view.normalizedSum = -60;
+  view.normalizedDifference = -60;
+  view.peakMaximumLeft = -60;
+  view.peakMaximumRight = -60;
+  view.lufsMaximumMomentary = -60;
+  view.clipCountLeft = 0;
+  view.clipCountRight = 0;
+  view.graphDirty = true;
 }
 
 /**
@@ -77,77 +77,77 @@ export function clearHistory(v: DbfsView): void {
  * Why: the meters give one value for each frame. The scope records samples at its own speed (captureSpeed),
  * so this function adds 0 … 24 samples for each call.
  */
-export function pushSample(v: DbfsView, dbL: number, dbR: number, lufsM: number, lufsS: number, phase: number, dbSum: number, dbDiff: number, lufsI: number): void {
+export function pushSample(view: DbfsView, leftDecibels: number, rightDecibels: number, momentaryLoudness: number, shortTermLoudness: number, phase: number, sumDecibels: number, differenceDecibels: number, integratedLoudness: number): void {
   const now = performance.now();
-  if (!v.lastPushTime) {
-    v.lastPushTime = now;
-    v.pushAccumulator = 0;
+  if (!view.lastPushTime) {
+    view.lastPushTime = now;
+    view.pushAccumulator = 0;
   }
-  const dt = Math.max(0.0005, Math.min(0.25, (now - v.lastPushTime) / 1000));
-  v.lastPushTime = now;
-  v.pushAccumulator = (v.pushAccumulator || 0) + dt;
+  const elapsedSeconds = Math.max(0.0005, Math.min(0.25, (now - view.lastPushTime) / 1000));
+  view.lastPushTime = now;
+  view.pushAccumulator = (view.pushAccumulator || 0) + elapsedSeconds;
 
-  const sampleDt = 1 / v.captureSpeed;
-  const steps = Math.floor(v.pushAccumulator / sampleDt);
+  const sampleSeconds = 1 / view.captureSpeed;
+  const steps = Math.floor(view.pushAccumulator / sampleSeconds);
   if (steps <= 0) return;
-  v.pushAccumulator -= steps * sampleDt;
-  if (v.pushAccumulator > sampleDt * 24) v.pushAccumulator = 0;
+  view.pushAccumulator -= steps * sampleSeconds;
+  if (view.pushAccumulator > sampleSeconds * 24) view.pushAccumulator = 0;
   const runSteps = Math.min(steps, 24);
 
-  const vL = isFinite(dbL) ? Math.max(-60, Math.min(0, dbL)) : -60;
-  const vR = isFinite(dbR) ? Math.max(-60, Math.min(0, dbR)) : -60;
-  const vSum = isFinite(dbSum) ? Math.max(-60, Math.min(6.02, dbSum)) : -60;
-  const vDiff = isFinite(dbDiff) ? Math.max(-60, Math.min(6.02, dbDiff)) : -60;
-  const vM = isFinite(lufsM) ? Math.max(-60, Math.min(0, lufsM)) : -60;
-  const vS = isFinite(lufsS) ? Math.max(-60, Math.min(0, lufsS)) : -60;
-  const vI = isFinite(lufsI) ? Math.max(-60, Math.min(0, lufsI)) : -60;
-  const vP = isFinite(phase) ? Math.max(-1, Math.min(1, phase)) : 1.0;
+  const leftLevel = isFinite(leftDecibels) ? Math.max(-60, Math.min(0, leftDecibels)) : -60;
+  const rightLevel = isFinite(rightDecibels) ? Math.max(-60, Math.min(0, rightDecibels)) : -60;
+  const sumLevel = isFinite(sumDecibels) ? Math.max(-60, Math.min(6.02, sumDecibels)) : -60;
+  const differenceLevel = isFinite(differenceDecibels) ? Math.max(-60, Math.min(6.02, differenceDecibels)) : -60;
+  const momentaryLevel = isFinite(momentaryLoudness) ? Math.max(-60, Math.min(0, momentaryLoudness)) : -60;
+  const shortTermLevel = isFinite(shortTermLoudness) ? Math.max(-60, Math.min(0, shortTermLoudness)) : -60;
+  const integratedLevel = isFinite(integratedLoudness) ? Math.max(-60, Math.min(0, integratedLoudness)) : -60;
+  const phaseLevel = isFinite(phase) ? Math.max(-1, Math.min(1, phase)) : 1.0;
 
-  // The peak envelope: an instant attack and a release of approx. 75 dB/s.
-  const decay = 75 * sampleDt;
-  const alphaNorm = 1.0 - Math.exp(-sampleDt / 0.400);
-  const decayM = 30 * sampleDt;
-  const decayS = 10 * sampleDt;
+  // The peak envelope: an instant attack and a release of approximately 75 dB/s.
+  const decay = 75 * sampleSeconds;
+  const normaliseAlpha = 1.0 - Math.exp(-sampleSeconds / 0.400);
+  const momentaryDecay = 30 * sampleSeconds;
+  const shortTermDecay = 10 * sampleSeconds;
 
-  for (let s = 0; s < runSteps; s++) {
-    v.envelopeLeft = (vL >= v.envelopeLeft) ? vL : Math.max(-60, v.envelopeLeft - decay);
-    v.envelopeRight = (vR >= v.envelopeRight) ? vR : Math.max(-60, v.envelopeRight - decay);
-    v.envelopeSum = (vSum >= v.envelopeSum) ? vSum : Math.max(-60, v.envelopeSum - decay);
-    v.envelopeDifference = (vDiff >= v.envelopeDifference) ? vDiff : Math.max(-60, v.envelopeDifference - decay);
+  for (let step = 0; step < runSteps; step++) {
+    view.envelopeLeft = (leftLevel >= view.envelopeLeft) ? leftLevel : Math.max(-60, view.envelopeLeft - decay);
+    view.envelopeRight = (rightLevel >= view.envelopeRight) ? rightLevel : Math.max(-60, view.envelopeRight - decay);
+    view.envelopeSum = (sumLevel >= view.envelopeSum) ? sumLevel : Math.max(-60, view.envelopeSum - decay);
+    view.envelopeDifference = (differenceLevel >= view.envelopeDifference) ? differenceLevel : Math.max(-60, view.envelopeDifference - decay);
 
-    // The time-normalized traces. They use the 400 ms window of the BS.1770 momentary loudness.
-    v.normalizedLeft += alphaNorm * (v.envelopeLeft - v.normalizedLeft);
-    v.normalizedRight += alphaNorm * (v.envelopeRight - v.normalizedRight);
-    v.normalizedSum += alphaNorm * (v.envelopeSum - v.normalizedSum);
-    v.normalizedDifference += alphaNorm * (v.envelopeDifference - v.normalizedDifference);
+    // The time-normalized traces. They use the 400 milliseconds window of the BS.1770 momentary loudness.
+    view.normalizedLeft += normaliseAlpha * (view.envelopeLeft - view.normalizedLeft);
+    view.normalizedRight += normaliseAlpha * (view.envelopeRight - view.normalizedRight);
+    view.normalizedSum += normaliseAlpha * (view.envelopeSum - view.normalizedSum);
+    view.normalizedDifference += normaliseAlpha * (view.envelopeDifference - view.normalizedDifference);
 
     // The envelope of the loudness traces.
-    v.envelopeLufsMomentary = (v.envelopeLufsMomentary === undefined || v.count === 0) ? vM : ((vM >= v.envelopeLufsMomentary) ? vM : Math.max(-60, v.envelopeLufsMomentary - decayM));
-    v.envelopeLufsShortTerm = (v.envelopeLufsShortTerm === undefined || v.count === 0) ? vS : ((vS >= v.envelopeLufsShortTerm) ? vS : Math.max(-60, v.envelopeLufsShortTerm - decayS));
+    view.envelopeLufsMomentary = (view.envelopeLufsMomentary === undefined || view.count === 0) ? momentaryLevel : ((momentaryLevel >= view.envelopeLufsMomentary) ? momentaryLevel : Math.max(-60, view.envelopeLufsMomentary - momentaryDecay));
+    view.envelopeLufsShortTerm = (view.envelopeLufsShortTerm === undefined || view.count === 0) ? shortTermLevel : ((shortTermLevel >= view.envelopeLufsShortTerm) ? shortTermLevel : Math.max(-60, view.envelopeLufsShortTerm - shortTermDecay));
 
-    v.historyLeft[v.head] = v.envelopeLeft;
-    v.historyRight[v.head] = v.envelopeRight;
-    v.historySum[v.head] = v.envelopeSum;
-    v.historyDifference[v.head] = v.envelopeDifference;
-    v.historyNormalizedLeft[v.head] = v.normalizedLeft;
-    v.historyNormalizedRight[v.head] = v.normalizedRight;
-    v.historyNormalizedSum[v.head] = v.normalizedSum;
-    v.historyNormalizedDifference[v.head] = v.normalizedDifference;
-    v.historyLufsMomentary[v.head] = v.envelopeLufsMomentary;
-    v.historyLufsShortTerm[v.head] = v.envelopeLufsShortTerm;
-    v.historyLufsIntegrated[v.head] = vI;
-    v.historyPhase[v.head] = vP;
+    view.historyLeft[view.head] = view.envelopeLeft;
+    view.historyRight[view.head] = view.envelopeRight;
+    view.historySum[view.head] = view.envelopeSum;
+    view.historyDifference[view.head] = view.envelopeDifference;
+    view.historyNormalizedLeft[view.head] = view.normalizedLeft;
+    view.historyNormalizedRight[view.head] = view.normalizedRight;
+    view.historyNormalizedSum[view.head] = view.normalizedSum;
+    view.historyNormalizedDifference[view.head] = view.normalizedDifference;
+    view.historyLufsMomentary[view.head] = view.envelopeLufsMomentary;
+    view.historyLufsShortTerm[view.head] = view.envelopeLufsShortTerm;
+    view.historyLufsIntegrated[view.head] = integratedLevel;
+    view.historyPhase[view.head] = phaseLevel;
 
-    pyrPush(v);
+    pyramidPush(view);
 
-    v.head = (v.head + 1) % v.bufferSize;
-    if (v.count < v.bufferSize) v.count++;
+    view.head = (view.head + 1) % view.bufferSize;
+    if (view.count < view.bufferSize) view.count++;
   }
 
-  if (vL >= 0) v.clipCountLeft++;
-  if (vR >= 0) v.clipCountRight++;
+  if (leftLevel >= 0) view.clipCountLeft++;
+  if (rightLevel >= 0) view.clipCountRight++;
 
-  if (vL > v.peakMaximumLeft) v.peakMaximumLeft = vL;
-  if (vR > v.peakMaximumRight) v.peakMaximumRight = vR;
-  if (vM > v.lufsMaximumMomentary) v.lufsMaximumMomentary = vM;
+  if (leftLevel > view.peakMaximumLeft) view.peakMaximumLeft = leftLevel;
+  if (rightLevel > view.peakMaximumRight) view.peakMaximumRight = rightLevel;
+  if (momentaryLevel > view.lufsMaximumMomentary) view.lufsMaximumMomentary = momentaryLevel;
 }

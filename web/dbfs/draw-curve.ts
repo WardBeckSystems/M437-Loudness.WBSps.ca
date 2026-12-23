@@ -6,119 +6,119 @@
  */
 import type { DbfsView } from '../dbfs-view';
 import type { ScopeLayout } from './layout';
-import { type TraceWindow, kAtX } from './trace-window';
-import { pyrSample } from './pyramid';
+import { type TraceWindow, sampleIndexAt } from './trace-window';
+import { pyramidSample } from './pyramid';
 
 /**
- * Samples one history trace: one y for each fixed pixel column, from maxX (c = 0) to the left (c = numCols).
- * Writes the ys into out (grown when short) and gives it; the column count is maxX - minX + 1.
+ * Samples one history trace: one y for each fixed pixel column, from rightEdge (c = 0) to the left (c = columnCount).
+ * Writes the vertical positions into out (grown when short) and gives it; the column count is rightEdge - leftEdge + 1.
  *
  * Why: points at fixed columns do not move sideways as the graph scrolls. Squeezed columns use the pyramid, so
  * they do not shimmer. The 2D path (drawCurve) and the WebGL path (gl-traces.ts) draw the same points.
- * Optional: a blend into the time-normalized trace (histNorm).
+ * Optional: a blend into the time-normalized trace (historyNormalised).
  */
 export function sampleCurve(
-  v: DbfsView, L: ScopeLayout, win: TraceWindow, hist: Float32Array, histNorm: Float32Array | null, out: Float32Array
+  view: DbfsView, layout: ScopeLayout, traceWindow: TraceWindow, history: Float32Array, historyNormalised: Float32Array | null, out: Float32Array
 ): Float32Array {
-  const { padL, plotW, maxX, bufLen, dbToY } = L;
-  const { minX, targetSamples, startIdx, capSec } = win;
-  const numCols = maxX - minX;
-  if (out.length < numCols + 1) out = new Float32Array(numCols + 1);
+  const { paddingLeft, plotWidth, rightEdge, bufferLength, decibelsToVertical } = layout;
+  const { leftEdge, targetSamples, startIndex, spanSeconds } = traceWindow;
+  const columnCount = rightEdge - leftEdge;
+  if (out.length < columnCount + 1) out = new Float32Array(columnCount + 1);
 
   // One point for each fixed pixel column, with linear interpolation between samples.
   // The points do not drift sideways, and there is no aliasing from decimation.
-  const absBase = v.absoluteCount - targetSamples; // The absolute index of k = 0.
-  const levelsReady = v.pyramid.has(hist) && v.pyramidFor === v.historyLeft;
+  const absoluteBase = view.absoluteCount - targetSamples; // The absolute index of k = 0.
+  const levelsReady = view.pyramid.has(history) && view.pyramidFor === view.historyLeft;
 
-  for (let c = 0; c <= numCols; c++) {
-    const px = maxX - c;
-    const [kClamped, u] = kAtX(v, L, win, px);
-    // The column covers [px - 0.5, px + 0.5] on the screen, that is [kLo, kHi] in samples.
-    const kLo = kAtX(v, L, win, px - 0.5)[0];
-    const kHi = kAtX(v, L, win, px + 0.5)[0];
-    const spp = kHi - kLo;                         // The samples for each pixel at this column.
-    const compressed = levelsReady && spp > 1.5;
-    const posX = 1 - Math.max(0, Math.min(1, (px - padL) / plotW)); // 0 = right (newest), 1 = left (oldest).
-    const aMid = absBase + kClamped;
+  for (let canvas = 0; canvas <= columnCount; canvas++) {
+    const column = rightEdge - canvas;
+    const [clampedIndex, fraction] = sampleIndexAt(view, layout, traceWindow, column);
+    // The column covers [pixels - 0.5, pixels + 0.5] on the screen, that is [kLo, kHi] in samples.
+    const lowestIndex = sampleIndexAt(view, layout, traceWindow, column - 0.5)[0];
+    const highestIndex = sampleIndexAt(view, layout, traceWindow, column + 0.5)[0];
+    const samplesPerPixel = highestIndex - lowestIndex;                         // The samples for each pixel at this column.
+    const compressed = levelsReady && samplesPerPixel > 1.5;
+    const horizontalFraction = 1 - Math.max(0, Math.min(1, (column - paddingLeft) / plotWidth)); // 0 = right (newest), 1 = left (oldest).
+    const aMid = absoluteBase + clampedIndex;
 
-    const k0 = Math.floor(kClamped);
-    const k1 = Math.min(targetSamples - 1, k0 + 1);
-    const frac = kClamped - k0;
-    const idx0 = (startIdx + k0) % bufLen;
-    const idx1 = (startIdx + k1) % bufLen;
+    const lowerIndex = Math.floor(clampedIndex);
+    const upperIndex = Math.min(targetSamples - 1, lowerIndex + 1);
+    const remainder = clampedIndex - lowerIndex;
+    const lowerSlot = (startIndex + lowerIndex) % bufferLength;
+    const upperSlot = (startIndex + upperIndex) % bufferLength;
 
-    // A squeezed column: the max. of fixed absolute blocks (no shimmer).
-    // A column that is not squeezed (max. 1.5 samples for each pixel): interpolation between samples.
-    let val = compressed
-      ? pyrSample(v, hist, aMid, spp, posX)
-      : hist[idx0] * (1 - frac) + hist[idx1] * frac;
-    const normAt = (hn: Float32Array): number => compressed && v.pyramid.has(hn)
-      ? pyrSample(v, hn, aMid, spp, posX)
-      : hn[idx0] * (1 - frac) + hn[idx1] * frac;
+    // A squeezed column: the maximum of fixed absolute blocks (no shimmer).
+    // A column that is not squeezed (maximum 1.5 samples for each pixel): interpolation between samples.
+    let level = compressed
+      ? pyramidSample(view, history, aMid, samplesPerPixel, horizontalFraction)
+      : history[lowerSlot] * (1 - remainder) + history[upperSlot] * remainder;
+    const normalisedAt = (normalised: Float32Array): number => compressed && view.pyramid.has(normalised)
+      ? pyramidSample(view, normalised, aMid, samplesPerPixel, horizontalFraction)
+      : normalised[lowerSlot] * (1 - remainder) + normalised[upperSlot] * remainder;
 
-    if (histNorm) {
-      if (win.warped) {
+    if (historyNormalised) {
+      if (traceWindow.warped) {
         // The log and super-log modes:
         // In the right zone (u <= 0.05, the recent audio), the trace shows the instant peaks.
-        // To the left (u > 0.05), a smoothstep mixes it into the 400 ms time-normalized trace.
-        if (u > 0.05) {
-          const b = Math.min(1.0, (u - 0.05) / 0.35);
-          const smoothB = b * b * (3 - 2 * b);
-          const normVal = normAt(histNorm);
-          val = val * (1 - smoothB) + normVal * smoothB;
+        // To the left (u > 0.05), a smoothstep mixes it into the 400 milliseconds time-normalized trace.
+        if (fraction > 0.05) {
+          const blend = Math.min(1.0, (fraction - 0.05) / 0.35);
+          const smoothedBlend = blend * blend * (3 - 2 * blend);
+          const normalisedValue = normalisedAt(historyNormalised);
+          level = level * (1 - smoothedBlend) + normalisedValue * smoothedBlend;
         }
       } else {
         // The linear mode:
         // When there are more than 4 samples for each pixel, mix the trace into the time-normalized trace.
-        const samplesPerPx = (capSec * v.captureSpeed) / plotW;
-        if (samplesPerPx > 4) {
-          const b = Math.min(1.0, (samplesPerPx - 4) / 8);
-          const normVal = normAt(histNorm);
-          val = val * (1 - b) + normVal * b;
+        const samplesPerPixel = (spanSeconds * view.captureSpeed) / plotWidth;
+        if (samplesPerPixel > 4) {
+          const blend = Math.min(1.0, (samplesPerPixel - 4) / 8);
+          const normalisedValue = normalisedAt(historyNormalised);
+          level = level * (1 - blend) + normalisedValue * blend;
         }
       }
     }
 
-    out[c] = dbToY(val);
+    out[canvas] = decibelsToVertical(level);
   }
   return out;
 }
 
-/** The ys of the 2D path, kept between frames. Why: no new array in each frame. */
-let ys2d: Float32Array = new Float32Array(2048);
+/** The vertical positions of the 2D path, kept between frames. Why: no new array in each frame. */
+let verticals: Float32Array = new Float32Array(2048);
 
 /**
  * Draws one history trace on a 2D context, one point for each fixed pixel column (sampleCurve), with an optional
  * fill to the floor.
  *
- * Why: the 2D path, when WebGL2 on a GPU is not there (GlBatch.on gives null) or its context is lost.
+ * Why: the 2D path, when WebGL2 on a GPU (Graphics Processing Unit) is not there (GlBatch.on gives null) or its context is lost.
  */
 export function drawCurve(
-  v: DbfsView, ctx: CanvasRenderingContext2D, L: ScopeLayout, win: TraceWindow,
-  hist: Float32Array, strokeCol: string | CanvasGradient | null, fillCol: string | CanvasGradient | null,
-  lineW: number, doFill: boolean = true, _fadeChannels: boolean = false, histNorm: Float32Array | null = null
+  view: DbfsView, drawing: CanvasRenderingContext2D, layout: ScopeLayout, traceWindow: TraceWindow,
+  history: Float32Array, strokeColour: string | CanvasGradient | null, fillColour: string | CanvasGradient | null,
+  lineWidth: number, doFill: boolean = true, _fadeChannels: boolean = false, historyNormalised: Float32Array | null = null
 ): void {
-  const { dpr, padT, plotH, maxX } = L;
-  const { minX } = win;
-  ctx.beginPath();
-  if (minX >= maxX) return;
-  const numCols = maxX - minX;
-  ys2d = sampleCurve(v, L, win, hist, histNorm, ys2d);
-  ctx.moveTo(maxX, ys2d[0]!);
-  for (let c = 1; c <= numCols; c++) ctx.lineTo(maxX - c, ys2d[c]!);
+  const { pixelRatio, paddingTop, plotHeight, rightEdge } = layout;
+  const { leftEdge } = traceWindow;
+  drawing.beginPath();
+  if (leftEdge >= rightEdge) return;
+  const columnCount = rightEdge - leftEdge;
+  verticals = sampleCurve(view, layout, traceWindow, history, historyNormalised, verticals);
+  drawing.moveTo(rightEdge, verticals[0]!);
+  for (let canvas = 1; canvas <= columnCount; canvas++) drawing.lineTo(rightEdge - canvas, verticals[canvas]!);
 
-  if (strokeCol) {
-    ctx.strokeStyle = strokeCol;
-    ctx.lineWidth = lineW * dpr;
-    ctx.stroke();
+  if (strokeColour) {
+    drawing.strokeStyle = strokeColour;
+    drawing.lineWidth = lineWidth * pixelRatio;
+    drawing.stroke();
   }
 
-  if (doFill && fillCol) {
-    const bottomY = padT + plotH;
-    ctx.lineTo(minX, bottomY);
-    ctx.lineTo(maxX, bottomY);
-    ctx.closePath();
-    ctx.fillStyle = fillCol;
-    ctx.fill();
+  if (doFill && fillColour) {
+    const bottom = paddingTop + plotHeight;
+    drawing.lineTo(leftEdge, bottom);
+    drawing.lineTo(rightEdge, bottom);
+    drawing.closePath();
+    drawing.fillStyle = fillColour;
+    drawing.fill();
   }
 }

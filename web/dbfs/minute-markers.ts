@@ -18,32 +18,32 @@ const LABELS_KEPT = 24;
 /**
  * Draws a time label, centred on x with its top at y, from a cached bitmap: fillText's look (its fractional y kept).
  *
- * Why: XTM.WBSps.ca#113: the scope's GPU path draws the overlays straight on the shown canvas (no copy of a whole
- * frame); a font set or a text draw on a canvas in the page makes the page calculate its styles first (XTM#70,
+ * Why: XTM.WBSps.ca#113: the scope's GPU (Graphics Processing Unit) path draws the overlays straight on the shown canvas (no copy of a whole
+ * frame); a font set or a text draw on a canvas in the page makes the page calculate its styles first (XTM (Ward-Beck XTM console)#70,
  * XTM.WBSps.ca#98), a copy of a bitmap does not. A label changes once a minute.
  */
-function drawLabel(ctx: CanvasRenderingContext2D, text: string, font: string, col: string, x: number, y: number): void {
-  const yi = Math.floor(y), fy = y - yi;
-  const key = `${text}|${font}|${col}|${fy.toFixed(2)}`;
-  let c = labels.get(key);
-  if (!c) {
-    c = document.createElement('canvas');
-    const g = c.getContext('2d');
-    if (!g) return;
-    g.font = font;
-    const px = parseFloat(/(\d+(?:\.\d+)?)px/.exec(font)?.[1] ?? '10');
+function drawLabel(drawing: CanvasRenderingContext2D, text: string, font: string, colour: string, horizontal: number, vertical: number): void {
+  const wholeVertical = Math.floor(vertical), verticalRemainder = vertical - wholeVertical;
+  const key = `${text}|${font}|${colour}|${verticalRemainder.toFixed(2)}`;
+  let canvas = labels.get(key);
+  if (!canvas) {
+    canvas = document.createElement('canvas');
+    const drawing = canvas.getContext('2d');
+    if (!drawing) return;
+    drawing.font = font;
+    const fontPixels = parseFloat(/(\d+(?:\.\d+)?)px/.exec(font)?.[1] ?? '10');
     // An even width, so that the centre falls on a whole pixel as x does.
-    c.width = 2 * Math.ceil((g.measureText(text).width + 4) / 2);
-    c.height = Math.ceil(px * 1.5) + 2;
-    g.font = font;
-    g.textAlign = 'center';
-    g.textBaseline = 'top';
-    g.fillStyle = col;
-    g.fillText(text, c.width / 2, 1 + fy);
+    canvas.width = 2 * Math.ceil((drawing.measureText(text).width + 4) / 2);
+    canvas.height = Math.ceil(fontPixels * 1.5) + 2;
+    drawing.font = font;
+    drawing.textAlign = 'center';
+    drawing.textBaseline = 'top';
+    drawing.fillStyle = colour;
+    drawing.fillText(text, canvas.width / 2, 1 + verticalRemainder);
     if (labels.size >= LABELS_KEPT) labels.delete(labels.keys().next().value!);
-    labels.set(key, c);
+    labels.set(key, canvas);
   }
-  ctx.drawImage(c, Math.round(x) - c.width / 2, yi - 1);
+  drawing.drawImage(canvas, Math.round(horizontal) - canvas.width / 2, wholeVertical - 1);
 }
 /**
  * Draws a vertical line with sparkles at each minute (:00 s) on the timeline.
@@ -53,97 +53,97 @@ function drawLabel(ctx: CanvasRenderingContext2D, text: string, font: string, co
  * They do not use the tempo that plays now (user, 2026-12-04).
  * Why: the minutes give the user a time reference in the history.
  */
-export function drawMinuteMarkers(v: DbfsView, ctx: CanvasRenderingContext2D, L: ScopeLayout, nowMs: number): void {
-  const { dpr, padL, padT, plotW, plotH, maxX } = L;
-  const capSec = v.getActiveSpanSeconds();
-  const beta = v.beta || (v.timeMode === 'super_log' ? 60 : 15);
-  const logBetaDenom = v.logBetaDenominator || Math.log(1 + beta);
-  const warped = isWarpedMode(v.timeMode);
+export function drawMinuteMarkers(view: DbfsView, drawing: CanvasRenderingContext2D, layout: ScopeLayout, nowMilliseconds: number): void {
+  const { pixelRatio, paddingLeft, paddingTop, plotWidth, plotHeight, rightEdge } = layout;
+  const spanSeconds = view.getActiveSpanSeconds();
+  const beta = view.beta || (view.timeMode === 'super_log' ? 60 : 15);
+  const logBetaDenominator = view.logBetaDenominator || Math.log(1 + beta);
+  const warped = isWarpedMode(view.timeMode);
 
   const isMcCurdy = document.body.classList.contains('theme-mccurdy') ||
                     document.body.classList.contains('theme-mccurdy-light');
 
-  // The max. age of the samples in the ring buffer.
-  const maxRecordedAgeSec = (v.count > 0 && v.captureSpeed > 0) ? (v.count / v.captureSpeed) : 0;
+  // The maximum age of the samples in the ring buffer.
+  const greatestRecordedAgeSeconds = (view.count > 0 && view.captureSpeed > 0) ? (view.count / view.captureSpeed) : 0;
 
-  // Find each minute (:00) in the capture window [nowMs - capSec * 1000, nowMs].
-  const startMs = nowMs - capSec * 1000;
-  const firstMinuteMs = Math.ceil(startMs / 60000) * 60000;
-  const lastMinuteMs = Math.floor(nowMs / 60000) * 60000;
+  // Find each minute (:00) in the capture window [nowMilliseconds - spanSeconds * 1000, nowMilliseconds].
+  const startMilliseconds = nowMilliseconds - spanSeconds * 1000;
+  const firstMinuteMilliseconds = Math.ceil(startMilliseconds / 60000) * 60000;
+  const lastMinuteMilliseconds = Math.floor(nowMilliseconds / 60000) * 60000;
 
   // The labels' font: set only on the labels' own canvases (drawLabel). Why: no font set on the scope's canvas (XTM#70).
-  const font = `bold ${Math.round(9.5 * dpr)}px ui-monospace, "SF Mono", monospace`;
-  for (let mMs = firstMinuteMs; mMs <= lastMinuteMs; mMs += 60000) {
-    const ageSec = (nowMs - mMs) / 1000;
-    if (ageSec < 0 || ageSec > capSec) continue;
+  const font = `bold ${Math.round(9.5 * pixelRatio)}px ui-monospace, "SF Mono", monospace`;
+  for (let minuteMilliseconds = firstMinuteMilliseconds; minuteMilliseconds <= lastMinuteMilliseconds; minuteMilliseconds += 60000) {
+    const ageSeconds = (nowMilliseconds - minuteMilliseconds) / 1000;
+    if (ageSeconds < 0 || ageSeconds > spanSeconds) continue;
     // While the buffer fills, do not draw markers older than the recorded history.
-    if (v.count < v.bufferSize && ageSec > maxRecordedAgeSec + 0.5) continue;
+    if (view.count < view.bufferSize && ageSeconds > greatestRecordedAgeSeconds + 0.5) continue;
 
     // Calculate the x position for the time scale of the scope.
-    const tau = Math.max(0, Math.min(1, ageSec / capSec));
-    let x: number;
+    const fraction = Math.max(0, Math.min(1, ageSeconds / spanSeconds));
+    let horizontal: number;
     if (!warped) {
-      x = Math.round(padL + plotW * (1 - tau));
+      horizontal = Math.round(paddingLeft + plotWidth * (1 - fraction));
     } else {
-      const u = tau <= 0.00001 ? 0 : Math.log(1 + beta * tau) / logBetaDenom;
-      x = Math.round(padL + plotW * (1 - u));
+      const warped = fraction <= 0.00001 ? 0 : Math.log(1 + beta * fraction) / logBetaDenominator;
+      horizontal = Math.round(paddingLeft + plotWidth * (1 - warped));
     }
 
-    if (x < padL || x > maxX) continue;
+    if (horizontal < paddingLeft || horizontal > rightEdge) continue;
 
-    ctx.save();
+    drawing.save();
 
     // 1. The vertical minute line.
-    ctx.beginPath();
-    ctx.setLineDash([3 * dpr, 3 * dpr]);
-    ctx.strokeStyle = wireframeInk(isMcCurdy ? 'rgba(185, 28, 28, 0.45)' : 'rgba(56, 189, 248, 0.4)', 'rgba(255, 255, 255, 0.5)');
-    ctx.lineWidth = 1.0 * dpr;
-    ctx.moveTo(x, padT);
-    ctx.lineTo(x, padT + plotH);
-    ctx.stroke();
-    ctx.setLineDash([]);
+    drawing.beginPath();
+    drawing.setLineDash([3 * pixelRatio, 3 * pixelRatio]);
+    drawing.strokeStyle = wireframeInk(isMcCurdy ? 'rgba(185, 28, 28, 0.45)' : 'rgba(56, 189, 248, 0.4)', 'rgba(255, 255, 255, 0.5)');
+    drawing.lineWidth = 1.0 * pixelRatio;
+    drawing.moveTo(horizontal, paddingTop);
+    drawing.lineTo(horizontal, paddingTop + plotHeight);
+    drawing.stroke();
+    drawing.setLineDash([]);
 
     // 2. The sparkles on the minute line. They move and flash while the marker moves to the left.
     const hairSparkleCount = 4;
-    const bpm = bpmFeed.bpmAt(mMs);
+    const bpm = bpmFeed.bpmAt(minuteMilliseconds);
     // The beats since the sparkle's minute, at the tempo of that minute. Each beat is a flash that fades before the next.
-    const beats = bpm ? (nowMs - mMs) * bpm / 60000 : 0;
+    const beats = bpm ? (nowMilliseconds - minuteMilliseconds) * bpm / 60000 : 0;
     const burst = bpm ? Math.exp(-(beats - Math.floor(beats)) * 5) : 0;
-    for (let h = 0; h < hairSparkleCount; h++) {
-      const seedH = h * 79 + (mMs % 10000);
+    for (let hair = 0; hair < hairSparkleCount; hair++) {
+      const hairSeed = hair * 79 + (minuteMilliseconds % 10000);
       // With a tempo, the sparkles climb one plot height in four bars (16 beats), one beat apart.
-      const progress = bpm ? (((beats + h * 4) / 16 + seedH * 0.15) % 1.0) : ((nowMs * 0.0004 + seedH * 0.15) % 1.0);
-      const hy = padT + plotH * (1 - progress);
-      const flickerH = bpm ? -0.2 + 1.2 * burst : Math.sin(nowMs * 0.006 + seedH);
-      if (flickerH > -0.2) {
-        const hSize = (1.8 + (flickerH + 0.2) * 1.5) * dpr;
-        const hCol = isMcCurdy
-          ? ((h % 3 === 0) ? '#b91c1c' : ((h % 3 === 1) ? '#d97706' : '#78350f'))
-          : ((h % 3 === 0) ? '#38bdf8' : ((h % 3 === 1) ? '#facc15' : '#ffffff'));
-        const hRot = nowMs * 0.002 * (h % 2 === 0 ? 1 : -1) + seedH;
-        drawSparkle(ctx, x, hy, hSize, (flickerH + 0.3) * 0.75, hCol, hRot);
+      const progress = bpm ? (((beats + hair * 4) / 16 + hairSeed * 0.15) % 1.0) : ((nowMilliseconds * 0.0004 + hairSeed * 0.15) % 1.0);
+      const hairVertical = paddingTop + plotHeight * (1 - progress);
+      const hairFlicker = bpm ? -0.2 + 1.2 * burst : Math.sin(nowMilliseconds * 0.006 + hairSeed);
+      if (hairFlicker > -0.2) {
+        const hairSize = (1.8 + (hairFlicker + 0.2) * 1.5) * pixelRatio;
+        const hairColour = isMcCurdy
+          ? ((hair % 3 === 0) ? '#b91c1c' : ((hair % 3 === 1) ? '#d97706' : '#78350f'))
+          : ((hair % 3 === 0) ? '#38bdf8' : ((hair % 3 === 1) ? '#facc15' : '#ffffff'));
+        const hairRotation = nowMilliseconds * 0.002 * (hair % 2 === 0 ? 1 : -1) + hairSeed;
+        drawSparkle(drawing, horizontal, hairVertical, hairSize, (hairFlicker + 0.3) * 0.75, hairColour, hairRotation);
       }
     }
 
     // 3. The minute tick and the time of day on the lower axis.
-    const d = new Date(mMs);
-    const hh = String(d.getHours()).padStart(2, '0');
-    const mm = String(d.getMinutes()).padStart(2, '0');
-    const ss = String(d.getSeconds()).padStart(2, '0');
-    const timeLabel = `${hh}:${mm}:${ss}`;
+    const minuteDate = new Date(minuteMilliseconds);
+    const hours = String(minuteDate.getHours()).padStart(2, '0');
+    const minutes = String(minuteDate.getMinutes()).padStart(2, '0');
+    const ss = String(minuteDate.getSeconds()).padStart(2, '0');
+    const timeLabel = `${hours}:${minutes}:${ss}`;
 
-    ctx.strokeStyle = wireframeInk(isMcCurdy ? 'rgba(185, 28, 28, 0.7)' : 'rgba(56, 189, 248, 0.7)', 'rgba(255, 255, 255, 0.5)');
-    ctx.lineWidth = 1.2 * dpr;
-    ctx.beginPath();
-    ctx.moveTo(x, padT + plotH);
-    ctx.lineTo(x, padT + plotH + 5 * dpr);
-    ctx.stroke();
+    drawing.strokeStyle = wireframeInk(isMcCurdy ? 'rgba(185, 28, 28, 0.7)' : 'rgba(56, 189, 248, 0.7)', 'rgba(255, 255, 255, 0.5)');
+    drawing.lineWidth = 1.2 * pixelRatio;
+    drawing.beginPath();
+    drawing.moveTo(horizontal, paddingTop + plotHeight);
+    drawing.lineTo(horizontal, paddingTop + plotHeight + 5 * pixelRatio);
+    drawing.stroke();
 
     // Draw the label only when it is far enough from the edges.
-    if (maxX - x > 32 * dpr && x - padL > 24 * dpr) {
-      drawLabel(ctx, timeLabel, font, wireframeInk(isMcCurdy ? '#7f1d1d' : '#38bdf8'), x, padT + plotH + 6 * dpr);
+    if (rightEdge - horizontal > 32 * pixelRatio && horizontal - paddingLeft > 24 * pixelRatio) {
+      drawLabel(drawing, timeLabel, font, wireframeInk(isMcCurdy ? '#7f1d1d' : '#38bdf8'), horizontal, paddingTop + plotHeight + 6 * pixelRatio);
     }
 
-    ctx.restore();
+    drawing.restore();
   }
 }

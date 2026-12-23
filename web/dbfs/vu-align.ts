@@ -1,6 +1,6 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /**
- * Puts the 0 of the two vertical VU meters at the height of 0 VU on the loudness scale.
+ * Puts the 0 of the two vertical VU (Volume Unit) meters at the height of 0 VU on the loudness scale.
  *
  * Why: the user asked for it (user, 2026-12-16: "the 0 VU on the vertical VU meters should align vertically with the
  * 0 VU of the loudness meter so the user can see the zero … the rest of the scales won't align, as long as the red
@@ -18,21 +18,21 @@ import { zeroVuDbfs } from './loudness-zone';
 const last = new WeakMap<DbfsView, string>();
 
 /**
- * Gives the VU module the height of 0 VU, in px from the top of its panel. Why: renderFrame calls it for each frame.
+ * Gives the VU module the height of 0 VU, in pixels from the top of its panel. Why: renderFrame calls it for each frame.
  * It measures and writes in the next frame's callback, and only after a change of the DR, the size or the theme.
  */
-export function alignVuZero(v: DbfsView, L: ScopeLayout): void {
-  const canvas = v.canvas;
-  const panel = v.container?.querySelector<HTMLElement>('.dbfs-vu-mod .ir-panel-grp');
+export function alignVuZero(view: DbfsView, layout: ScopeLayout): void {
+  const canvas = view.canvas;
+  const panel = view.container?.querySelector<HTMLElement>('.dbfs-vu-mod .ir-panel-grp');
   if (!canvas || !panel) return;
-  const y = L.dbToY(zeroVuDbfs()) / L.dpr;
-  const key = `${y.toFixed(1)}|${L.W}|${L.H}|${document.body.className}`;
-  if (last.get(v) === key) return;
-  last.set(v, key);
+  const vertical = layout.decibelsToVertical(zeroVuDbfs()) / layout.pixelRatio;
+  const key = `${vertical.toFixed(1)}|${layout.width}|${layout.height}|${document.body.className}`;
+  if (last.get(view) === key) return;
+  last.set(view, key);
   requestAnimationFrame(() => {
-    const c = canvas.getBoundingClientRect(), p = panel.getBoundingClientRect();
-    if (!c.height || !p.height) { last.delete(v); return; } // Not laid out yet: try again in the next frame.
-    const scale = c.height / (canvas.clientHeight || c.height); // The page can be zoomed.
-    panel.style.setProperty('--vu-zero-y', `${(y + (c.top - p.top) / scale).toFixed(1)}px`);
+    const canvasBounds = canvas.getBoundingClientRect(), panelBounds = panel.getBoundingClientRect();
+    if (!canvasBounds.height || !panelBounds.height) { last.delete(view); return; } // Not laid out yet: try again in the next frame.
+    const scale = canvasBounds.height / (canvas.clientHeight || canvasBounds.height); // The page can be zoomed.
+    panel.style.setProperty('--vu-zero-y', `${(vertical + (canvasBounds.top - panelBounds.top) / scale).toFixed(1)}px`);
   });
 }

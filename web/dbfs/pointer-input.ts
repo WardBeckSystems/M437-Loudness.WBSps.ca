@@ -1,7 +1,7 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /**
- * The pointer input of the canvas: the cursor, the hover readout, the cards of the NTP dots and the watermark marks,
- * and the scroll zoom on the lime line (the −18 dBFS / 0 VU reference).
+ * The pointer input of the canvas: the cursor, the hover readout, the cards of the NTP (Network Time Protocol) dots and the watermark marks,
+ * and the scroll zoom on the lime line (the −18 dBFS / 0 VU (Volume Unit) reference).
  *
  * Why: one file owns the canvas's pointer events, so that two handlers do not fight. Used by: init-canvas.ts.
  */
@@ -16,15 +16,15 @@ import { hoverCaption } from './caption-marks';
 import { hoverMosMark } from './mos-marks';
 import { mosMarkText } from '../../../src/app/mos-feed';
 
-/** Gives the pointer position in device px, and true when it is max. `tol` CSS px from the lime line. Why: the hover and the scroll zoom use the lime line. */
-function limeHit(v: DbfsView, wrapper: HTMLElement, e: any, tol: number): { x: number; y: number; over: boolean } {
-  const rect = wrapper.getBoundingClientRect();
-  const dpr = v.devicePixelRatio || 1;
-  const x = (e.clientX - rect.left) * dpr;
-  const y = (e.clientY - rect.top) * dpr;
-  const { padL, plotW, limeY } = computeLayout(v); // The plot's own geometry (its margin follows the scale).
-  const over = Math.abs(y - limeY) <= tol * dpr && x >= (padL - 40 * dpr) && x <= (padL + plotW + 20 * dpr);
-  return { x, y, over };
+/** Gives the pointer position in device pixels, and true when it is maximum. `tol` CSS (Cascading Style Sheets) pixels from the lime line. Why: the hover and the scroll zoom use the lime line. */
+function limeHit(view: DbfsView, wrapper: HTMLElement, domEvent: any, tolerance: number): { horizontal: number; vertical: number; over: boolean } {
+  const bounds = wrapper.getBoundingClientRect();
+  const pixelRatio = view.devicePixelRatio || 1;
+  const horizontal = (domEvent.clientX - bounds.left) * pixelRatio;
+  const vertical = (domEvent.clientY - bounds.top) * pixelRatio;
+  const { paddingLeft, plotWidth, limeVertical } = computeLayout(view); // The plot's own geometry (its margin follows the scale).
+  const over = Math.abs(vertical - limeVertical) <= tolerance * pixelRatio && horizontal >= (paddingLeft - 40 * pixelRatio) && horizontal <= (paddingLeft + plotWidth + 20 * pixelRatio);
+  return { horizontal, vertical, over };
 }
 
 /**
@@ -34,78 +34,78 @@ function limeHit(v: DbfsView, wrapper: HTMLElement, e: any, tol: number): { x: n
  * time-axis.ts), so that the module foot below the labels does not open the clock, and the tiny-phone layout is
  * also correct.
  */
-function timeAxisHit(v: DbfsView, wrapper: HTMLElement, e: any): boolean {
-  const rect = wrapper.getBoundingClientRect();
-  const dpr = v.devicePixelRatio || 1;
-  const y = (e.clientY - rect.top) * dpr;
-  const { padT, plotH } = computeLayout(v);
-  const band = timeAxisBand(padT, plotH, dpr);
-  return y >= band.top && y <= band.bottom;
+function timeAxisHit(view: DbfsView, wrapper: HTMLElement, domEvent: any): boolean {
+  const bounds = wrapper.getBoundingClientRect();
+  const pixelRatio = view.devicePixelRatio || 1;
+  const vertical = (domEvent.clientY - bounds.top) * pixelRatio;
+  const { paddingTop, plotHeight } = computeLayout(view);
+  const band = timeAxisBand(paddingTop, plotHeight, pixelRatio);
+  return vertical >= band.top && vertical <= band.bottom;
 }
 
 /** Gives the NTP dot below the pointer, or null. Why: a hover shows its receipt, and a click pins it. */
-function ntpDotHit(v: DbfsView, x: number, y: number): VisibleNtpDot | null {
-  if (!v.visibleNtpDots || v.visibleNtpDots.length === 0) return null;
-  for (let i = v.visibleNtpDots.length - 1; i >= 0; i--) {
-    const dot = v.visibleNtpDots[i];
-    const dist = Math.hypot(x - dot.x, y - dot.y);
-    if (dist <= dot.radius) {
+function ntpDotHit(view: DbfsView, horizontal: number, vertical: number): VisibleNtpDot | null {
+  if (!view.visibleNtpDots || view.visibleNtpDots.length === 0) return null;
+  for (let index = view.visibleNtpDots.length - 1; index >= 0; index--) {
+    const dot = view.visibleNtpDots[index];
+    const distance = Math.hypot(horizontal - dot.x, vertical - dot.y);
+    if (distance <= dot.radius) {
       return dot;
     }
   }
   return null;
 }
 
-/** Connects the pointer move, click, leave and wheel events of the canvas wrapper. Why: initCanvas calls it once. */
-export function bindPointerInput(v: DbfsView, wrapper: HTMLElement): void {
-  wrapper.addEventListener('pointermove', (e: any) => {
-    const { x, y, over: overLime } = limeHit(v, wrapper, e, 32);
-    const hitNtp = ntpDotHit(v, x, y);
-    const overTime = timeAxisHit(v, wrapper, e);
-    v.hoverHorizontalPosition = x;
-    v.hoverVerticalPosition = y;
+/** Connects the pointer move, click, leave and wheel events of the canvas wrapper. Why: initialiseCanvas calls it once. */
+export function bindPointerInput(view: DbfsView, wrapper: HTMLElement): void {
+  wrapper.addEventListener('pointermove', (domEvent: any) => {
+    const { horizontal, vertical, over: overLime } = limeHit(view, wrapper, domEvent, 32);
+    const hitNtp = ntpDotHit(view, horizontal, vertical);
+    const overTime = timeAxisHit(view, wrapper, domEvent);
+    view.hoverHorizontalPosition = horizontal;
+    view.hoverVerticalPosition = vertical;
 
-    if (!v.isDocked && v.hudElement && v.showHoverTelemetry) {
-      v.hudElement.style.display = 'block';
+    if (!view.isDocked && view.hudElement && view.showHoverTelemetry) {
+      view.hudElement.style.display = 'block';
     }
 
-    const hitWm = hitNtp ? null : watermarkHit(x, y);
-    setHoveredWatermark(hitWm?.d ?? null);
-    hoverCaption(hitWm || hitNtp ? null : x, y);
+    const hitWm = hitNtp ? null : watermarkHit(horizontal, vertical);
+    setHoveredWatermark(hitWm?.detection ?? null);
+    hoverCaption(hitWm || hitNtp ? null : horizontal, vertical);
     // a MOS (Media Object Server protocol) event's flag at the foot: its words beside it, and in the tooltip
-    const hitMos = hitWm || hitNtp ? null : hoverMosMark(x, y);
+    const hitMos = hitWm || hitNtp ? null : hoverMosMark(horizontal, vertical);
     if (hitMos) {
-      v.isHoveringLime = false;
+      view.isHoveringLime = false;
       wrapper.style.cursor = 'pointer';
       wrapper.title = mosMarkText(hitMos);
       withScopeCards(wrapper, false, (cards) => cards.watermarkCard.hideLater());
       return;
     }
     if (hitWm) {
-      v.isHoveringLime = false;
+      view.isHoveringLime = false;
       wrapper.style.cursor = 'pointer';
       wrapper.title = '';
       const wrapperRectangle = wrapper.getBoundingClientRect();
-      withScopeCards(wrapper, true, (cards) => cards.watermarkCard.show(hitWm.d, e.clientX, e.clientY, wrapperRectangle));
+      withScopeCards(wrapper, true, (cards) => cards.watermarkCard.show(hitWm.detection, domEvent.clientX, domEvent.clientY, wrapperRectangle));
       return;
     }
     withScopeCards(wrapper, false, (cards) => cards.watermarkCard.hideLater());
 
     if (hitNtp) {
-      v.hoveredNtpReceipt = hitNtp.receipt;
-      v.isHoveringLime = false;
+      view.hoveredNtpReceipt = hitNtp.receipt;
+      view.isHoveringLime = false;
       wrapper.style.cursor = 'pointer';
       // The card shows the values; the tooltip only says what a click does.
       wrapper.title = `Time receipt: ${hitNtp.receipt.server}. Click to pin it.`;
       const wrapperRectangle = wrapper.getBoundingClientRect();
-      withScopeCards(wrapper, true, (cards) => cards.ntpReceiptCard.showReceipt(hitNtp.receipt, e.clientX, e.clientY, wrapperRectangle));
+      withScopeCards(wrapper, true, (cards) => cards.ntpReceiptCard.showReceipt(hitNtp.receipt, domEvent.clientX, domEvent.clientY, wrapperRectangle));
       return;
-    } else if (v.hoveredNtpReceipt) {
-      v.hoveredNtpReceipt = null;
+    } else if (view.hoveredNtpReceipt) {
+      view.hoveredNtpReceipt = null;
       withScopeCards(wrapper, false, (cards) => cards.ntpReceiptCard.hideWithDelay(250));
     }
 
-    v.isHoveringLime = overLime;
+    view.isHoveringLime = overLime;
     if (overLime) {
       wrapper.style.cursor = 'ns-resize';
       wrapper.title = '';
@@ -118,70 +118,70 @@ export function bindPointerInput(v: DbfsView, wrapper: HTMLElement): void {
     }
   });
 
-  wrapper.addEventListener('click', (e: any) => {
-    const rect = wrapper.getBoundingClientRect();
-    const dpr = v.devicePixelRatio || 1;
-    const x = (e.clientX - rect.left) * dpr;
-    const y = (e.clientY - rect.top) * dpr;
-    const hitNtp = ntpDotHit(v, x, y);
+  wrapper.addEventListener('click', (domEvent: any) => {
+    const bounds = wrapper.getBoundingClientRect();
+    const pixelRatio = view.devicePixelRatio || 1;
+    const horizontal = (domEvent.clientX - bounds.left) * pixelRatio;
+    const vertical = (domEvent.clientY - bounds.top) * pixelRatio;
+    const hitNtp = ntpDotHit(view, horizontal, vertical);
     if (hitNtp) {
-      withScopeCards(wrapper, true, (cards) => cards.ntpReceiptCard.togglePin(hitNtp.receipt, e.clientX, e.clientY, rect));
+      withScopeCards(wrapper, true, (cards) => cards.ntpReceiptCard.togglePin(hitNtp.receipt, domEvent.clientX, domEvent.clientY, bounds));
       return;
     }
-    const hitWm = watermarkHit(x, y);
+    const hitWm = watermarkHit(horizontal, vertical);
     if (hitWm) {
-      withScopeCards(wrapper, true, (cards) => cards.watermarkCard.togglePin(hitWm.d, e.clientX, e.clientY, rect));
+      withScopeCards(wrapper, true, (cards) => cards.watermarkCard.togglePin(hitWm.detection, domEvent.clientX, domEvent.clientY, bounds));
       return;
     }
 
-    if (timeAxisHit(v, wrapper, e)) {
+    if (timeAxisHit(view, wrapper, domEvent)) {
       window.dispatchEvent(new CustomEvent('xtm:open-clock'));
     }
   });
 
   wrapper.addEventListener('pointerleave', () => {
-    v.hoverHorizontalPosition = null;
-    v.hoverVerticalPosition = null;
-    v.isHoveringLime = false;
-    v.hoveredNtpReceipt = null;
+    view.hoverHorizontalPosition = null;
+    view.hoverVerticalPosition = null;
+    view.isHoveringLime = false;
+    view.hoveredNtpReceipt = null;
     withScopeCards(wrapper, false, (cards) => cards.ntpReceiptCard.hideWithDelay(250));
     setHoveredWatermark(null);
     hoverCaption(null, 0);
     hoverMosMark(null, 0);
     withScopeCards(wrapper, false, (cards) => cards.watermarkCard.hideLater());
     wrapper.style.cursor = 'default';
-    if (!v.isDocked && v.hudElement) {
-      v.hudElement.style.display = '';
+    if (!view.isDocked && view.hudElement) {
+      view.hudElement.style.display = '';
     }
   });
 
   // The scroll wheel on the lime line zooms the time scale in and out.
-  wrapper.addEventListener('wheel', (e: any) => {
-    const { over: overLime } = limeHit(v, wrapper, e, 35);
+  wrapper.addEventListener('wheel', (domEvent: any) => {
+    const { over: overLime } = limeHit(view, wrapper, domEvent, 35);
     if (!overLime) return;
-    e.preventDefault();
-    e.stopPropagation();
+    domEvent.preventDefault();
+    domEvent.stopPropagation();
 
-    const curIdx = v.secondsToSlider(v.captureLength);
-    let nextIdx = curIdx;
+    const currentIndex = view.secondsToSlider(view.captureLength);
+    let nextIndex = currentIndex;
 
-    if (e.deltaY < 0) {
+    if (domEvent.deltaY < 0) {
       // Scroll up: zoom in (a shorter time).
-      nextIdx = Math.max(0, curIdx - 1);
-    } else if (e.deltaY > 0) {
+      nextIndex = Math.max(0, currentIndex - 1);
+    } else if (domEvent.deltaY > 0) {
       // Scroll down: zoom out (a longer time).
-      nextIdx = Math.min(CAPTURE_STEPS.length - 1, curIdx + 1);
+      nextIndex = Math.min(CAPTURE_STEPS.length - 1, currentIndex + 1);
     }
 
-    if (nextIdx !== curIdx) {
-      v.captureLength = CAPTURE_STEPS[nextIdx].sec;
-      v.zoomFeedbackTime = performance.now();
-      v.zoomFeedbackText = `ZOOM: ${v.formatDuration(v.captureLength)}`;
+    if (nextIndex !== currentIndex) {
+      view.captureLength = CAPTURE_STEPS[nextIndex].sec;
+      view.zoomFeedbackTime = performance.now();
+      view.zoomFeedbackText = `ZOOM: ${view.formatDuration(view.captureLength)}`;
 
       const slider = document.getElementById('scopeLengthSlider') as HTMLInputElement | null;
-      const valBadge = document.getElementById('scopeLengthVal') as HTMLElement | null;
-      if (slider) slider.value = String(nextIdx);
-      if (valBadge) valBadge.textContent = v.formatDuration(v.captureLength);
+      const valueBadge = document.getElementById('scopeLengthVal') as HTMLElement | null;
+      if (slider) slider.value = String(nextIndex);
+      if (valueBadge) valueBadge.textContent = view.formatDuration(view.captureLength);
     }
   }, { passive: false });
 }

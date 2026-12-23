@@ -1,7 +1,7 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /**
  * The SAMPLES time scale: the audio samples (amplitude −1 … +1). The newest window starts at a rising zero crossing
- * of Ch A, so that a steady tone stands still. Each sample is a stem and a dot when there is room, else a line.
+ * of Channel A, so that a steady tone stands still. Each sample is a stem and a dot when there is room, else a line.
  *
  * Why: the user can see the waveform of a tone, not only its level. Used by: render.ts.
  */
@@ -11,120 +11,120 @@ import { applyThemePalette } from './palette';
 import { readSampleTap, TAP_SIZE } from '../../../src/views/dbfs/sample-tap';
 
 /** The amplitude grid lines and their dBFS labels. Why: the sample scope shows the amplitude, so the grid gives the dBFS. */
-const AMP_LINES = [
+const AMPLITUDE_LINES = [
   { a: 1.0, label: '0 dBFS' },
   { a: 0.5012, label: '-6 dBFS' },
   { a: 0.1259, label: '-18 dBFS' },
 ];
 
 /** Draws the SAMPLES view from the sample tap, or NO AUDIO. Why: renderFrame calls it in the 'samples' mode in place of the graph. */
-export function drawSampleScope(v: DbfsView, L: ScopeLayout): void {
-  const ctx = v.context;
-  if (!ctx) return;
-  applyThemePalette(v);
-  const P = v.PAL;
-  const dpr = L.dpr;
+export function drawSampleScope(view: DbfsView, layout: ScopeLayout): void {
+  const drawing = view.context;
+  if (!drawing) return;
+  applyThemePalette(view);
+  const palette = view.PAL;
+  const pixelRatio = layout.pixelRatio;
 
-  ctx.fillStyle = P.bg;
-  ctx.fillRect(0, 0, L.W, L.H);
+  drawing.fillStyle = palette.bg;
+  drawing.fillRect(0, 0, layout.width, layout.height);
 
-  const midY = L.padT + L.plotH / 2;
-  const half = L.plotH / 2 - 2 * dpr;
-  const ampToY = (a: number) => midY - Math.max(-1.05, Math.min(1.05, a)) * half;
+  const middle = layout.paddingTop + layout.plotHeight / 2;
+  const half = layout.plotHeight / 2 - 2 * pixelRatio;
+  const amplitudeToVertical = (amplitude: number) => middle - Math.max(-1.05, Math.min(1.05, amplitude)) * half;
 
   // The amplitude grid (with dBFS labels at the left).
-  ctx.font = `${10 * dpr}px monospace`;
-  ctx.textAlign = 'right';
-  ctx.textBaseline = 'middle';
-  ctx.lineWidth = 1;
-  for (const g of AMP_LINES) {
-    for (const s of [1, -1]) {
-      const y = Math.round(ampToY(g.a * s)) + 0.5;
-      ctx.strokeStyle = g.a === 1 ? P.gridClip : g.a < 0.2 ? P.gridRef : P.grid;
-      ctx.setLineDash(g.a === 1 ? [] : [4 * dpr, 4 * dpr]);
-      ctx.beginPath();
-      ctx.moveTo(L.padL, y);
-      ctx.lineTo(L.maxX, y);
-      ctx.stroke();
-      ctx.fillStyle = P.textMuted;
-      ctx.fillText(g.label, L.padL - 8 * dpr, y);
+  drawing.font = `${10 * pixelRatio}px monospace`;
+  drawing.textAlign = 'right';
+  drawing.textBaseline = 'middle';
+  drawing.lineWidth = 1;
+  for (const line of AMPLITUDE_LINES) {
+    for (const sign of [1, -1]) {
+      const vertical = Math.round(amplitudeToVertical(line.a * sign)) + 0.5;
+      drawing.strokeStyle = line.a === 1 ? palette.gridClip : line.a < 0.2 ? palette.gridRef : palette.grid;
+      drawing.setLineDash(line.a === 1 ? [] : [4 * pixelRatio, 4 * pixelRatio]);
+      drawing.beginPath();
+      drawing.moveTo(layout.paddingLeft, vertical);
+      drawing.lineTo(layout.rightEdge, vertical);
+      drawing.stroke();
+      drawing.fillStyle = palette.textMuted;
+      drawing.fillText(line.label, layout.paddingLeft - 8 * pixelRatio, vertical);
     }
   }
-  ctx.setLineDash([]);
-  ctx.strokeStyle = P.grid;
-  ctx.beginPath();
-  ctx.moveTo(L.padL, Math.round(midY) + 0.5);
-  ctx.lineTo(L.maxX, Math.round(midY) + 0.5);
-  ctx.stroke();
+  drawing.setLineDash([]);
+  drawing.strokeStyle = palette.grid;
+  drawing.beginPath();
+  drawing.moveTo(layout.paddingLeft, Math.round(middle) + 0.5);
+  drawing.lineTo(layout.rightEdge, Math.round(middle) + 0.5);
+  drawing.stroke();
 
-  const tapData = readSampleTap(v.audioEngine);
+  const tapData = readSampleTap(view.audioEngine);
   if (!tapData) {
-    ctx.fillStyle = P.textMuted;
-    ctx.textAlign = 'center';
-    ctx.font = `${12 * dpr}px monospace`;
-    ctx.fillText('NO AUDIO', L.padL + L.plotW / 2, midY - 14 * dpr);
+    drawing.fillStyle = palette.textMuted;
+    drawing.textAlign = 'center';
+    drawing.font = `${12 * pixelRatio}px monospace`;
+    drawing.fillText('NO AUDIO', layout.paddingLeft + layout.plotWidth / 2, middle - 14 * pixelRatio);
     return;
   }
 
-  // The window: as many samples as fit at min. 5 px each (a power of two, 32 … TAP_SIZE/2).
-  let n = 32;
-  while (n * 2 <= TAP_SIZE / 2 && L.plotW / (n * 2) >= 5 * dpr) n *= 2;
+  // The window: as many samples as fit at minimum 5 pixels each (a power of two, 32 … TAP_SIZE/2).
+  let count = 32;
+  while (count * 2 <= TAP_SIZE / 2 && layout.plotWidth / (count * 2) >= 5 * pixelRatio) count *= 2;
 
-  // The trigger: the last rising zero crossing of Ch A that has n samples after it.
-  const { l, r, rate } = tapData;
-  let start = TAP_SIZE - n;
-  for (let i = TAP_SIZE - n; i > 0; i--) {
-    if (l[i - 1] < 0 && l[i] >= 0) { start = i; break; }
+  // The trigger: the last rising zero crossing of Channel A that has n samples after it.
+  const { l: left, r: right, rate } = tapData;
+  let start = TAP_SIZE - count;
+  for (let index = TAP_SIZE - count; index > 0; index--) {
+    if (left[index - 1] < 0 && left[index] >= 0) { start = index; break; }
   }
-  const dx = L.plotW / (n - 1);
-  const xOf = (i: number) => L.padL + i * dx;
+  const dx = layout.plotWidth / (count - 1);
+  const horizontalOf = (index: number) => layout.paddingLeft + index * dx;
 
-  // The time grid: 8 divisions, with labels in samples and in ms.
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'top';
-  for (let d = 0; d <= 8; d++) {
-    const i = (d / 8) * n;
-    const x = Math.round(xOf(Math.min(i, n - 1))) + 0.5;
-    ctx.strokeStyle = P.gridTime;
-    ctx.beginPath();
-    ctx.moveTo(x, L.padT);
-    ctx.lineTo(x, L.padT + L.plotH);
-    ctx.stroke();
-    ctx.fillStyle = P.textMuted;
-    ctx.fillText(d === 8 ? `${n} smp · ${((n / rate) * 1000).toFixed(2)} ms` : `${i}`, Math.min(x, L.maxX - 60 * dpr), L.padT + L.plotH + 6 * dpr);
+  // The time grid: 8 divisions, with labels in samples and in milliseconds.
+  drawing.textAlign = 'center';
+  drawing.textBaseline = 'top';
+  for (let division = 0; division <= 8; division++) {
+    const index = (division / 8) * count;
+    const horizontal = Math.round(horizontalOf(Math.min(index, count - 1))) + 0.5;
+    drawing.strokeStyle = palette.gridTime;
+    drawing.beginPath();
+    drawing.moveTo(horizontal, layout.paddingTop);
+    drawing.lineTo(horizontal, layout.paddingTop + layout.plotHeight);
+    drawing.stroke();
+    drawing.fillStyle = palette.textMuted;
+    drawing.fillText(division === 8 ? `${count} smp · ${((count / rate) * 1000).toFixed(2)} ms` : `${index}`, Math.min(horizontal, layout.rightEdge - 60 * pixelRatio), layout.paddingTop + layout.plotHeight + 6 * pixelRatio);
   }
 
-  const stems = dx >= 5 * dpr;
-  const drawCh = (buf: Float32Array, color: string, offset: number) => {
-    ctx.strokeStyle = color;
-    ctx.fillStyle = color;
-    ctx.lineWidth = Math.max(1, dpr);
+  const stems = dx >= 5 * pixelRatio;
+  const drawChannel = (samples: Float32Array, color: string, offset: number) => {
+    drawing.strokeStyle = color;
+    drawing.fillStyle = color;
+    drawing.lineWidth = Math.max(1, pixelRatio);
     if (stems) {
-      ctx.beginPath();
-      for (let i = 0; i < n; i++) {
-        const x = xOf(i) + offset;
-        ctx.moveTo(x, midY);
-        ctx.lineTo(x, ampToY(buf[start + i]));
+      drawing.beginPath();
+      for (let index = 0; index < count; index++) {
+        const horizontal = horizontalOf(index) + offset;
+        drawing.moveTo(horizontal, middle);
+        drawing.lineTo(horizontal, amplitudeToVertical(samples[start + index]));
       }
-      ctx.globalAlpha = 0.45;
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-      const rad = Math.min(3 * dpr, dx * 0.28);
-      for (let i = 0; i < n; i++) {
-        ctx.beginPath();
-        ctx.arc(xOf(i) + offset, ampToY(buf[start + i]), rad, 0, Math.PI * 2);
-        ctx.fill();
+      drawing.globalAlpha = 0.45;
+      drawing.stroke();
+      drawing.globalAlpha = 1;
+      const radius = Math.min(3 * pixelRatio, dx * 0.28);
+      for (let index = 0; index < count; index++) {
+        drawing.beginPath();
+        drawing.arc(horizontalOf(index) + offset, amplitudeToVertical(samples[start + index]), radius, 0, Math.PI * 2);
+        drawing.fill();
       }
     } else {
-      ctx.beginPath();
-      for (let i = 0; i < n; i++) {
-        const y = ampToY(buf[start + i]);
-        if (i === 0) ctx.moveTo(xOf(i), y); else ctx.lineTo(xOf(i), y);
+      drawing.beginPath();
+      for (let index = 0; index < count; index++) {
+        const vertical = amplitudeToVertical(samples[start + index]);
+        if (index === 0) drawing.moveTo(horizontalOf(index), vertical); else drawing.lineTo(horizontalOf(index), vertical);
       }
-      ctx.stroke();
+      drawing.stroke();
     }
   };
-  // Move Ch B by a third of a sample, so that L and R samples at the same value both show.
-  drawCh(r, P.lineR, stems ? dx / 3 : 0);
-  drawCh(l, P.lineL, 0);
+  // Move Channel B by a third of a sample, so that L and R samples at the same value both show.
+  drawChannel(right, palette.lineR, stems ? dx / 3 : 0);
+  drawChannel(left, palette.lineL, 0);
 }

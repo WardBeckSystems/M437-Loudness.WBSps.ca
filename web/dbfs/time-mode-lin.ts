@@ -4,19 +4,19 @@
  *
  * Why: one time scale in each file, so that a new scale is a new file. Used by: time-modes.ts.
  */
-import type { TimeModeSpec, TimeStep } from './time-mode-spec';
+import type { TimeModeDescription, TimeStep } from './time-mode-spec';
 
-/** The LINEAR time scale: 6 ticks at equal distances, with vertical grid lines. Why: timeModeSpec gives it for 'lin'. */
-export const TIME_MODE_LIN: TimeModeSpec = {
+/** The LINEAR time scale: 6 ticks at equal distances, with vertical grid lines. Why: timeModeDescription gives it for 'linear'. */
+export const TIME_MODE_LINEAR: TimeModeDescription = {
   label: 'LINEAR',
   verticalGrid: true,
-  steps: (capSec, formatTimeOfDay) => {
+  steps: (spanSeconds, formatTimeOfDay) => {
     const timeSteps: TimeStep[] = [];
-    const step = capSec / 5;
-    for (let s = capSec; s > 0.01; s -= step) {
-      timeSteps.push({ sec: s, label: formatTimeOfDay(s) });
+    const step = spanSeconds / 5;
+    for (let seconds = spanSeconds; seconds > 0.01; seconds -= step) {
+      timeSteps.push({ seconds: seconds, label: formatTimeOfDay(seconds) });
     }
-    timeSteps.push({ sec: 0.0, label: formatTimeOfDay(0) });
+    timeSteps.push({ seconds: 0.0, label: formatTimeOfDay(0) });
     return timeSteps;
   }
 };

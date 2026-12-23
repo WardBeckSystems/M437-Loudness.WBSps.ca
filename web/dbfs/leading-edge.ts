@@ -9,55 +9,55 @@ import type { DbfsView } from '../dbfs-view';
 import type { ScopeLayout } from './layout';
 
 /** Draws the dashed cursor line at the pointer (requirement 5). Why: it shows which time the HUD reads. */
-export function drawCursorTrace(v: DbfsView, ctx: CanvasRenderingContext2D, L: ScopeLayout): void {
-  const { dpr, padL, padT, plotW, plotH } = L;
-  if (v.showCursorTrace && v.hoverHorizontalPosition !== null && v.hoverHorizontalPosition >= padL && v.hoverHorizontalPosition <= padL + plotW) {
-    ctx.strokeStyle = wireframeInk('rgba(56, 189, 248, 0.6)', 'rgba(255, 255, 255, 0.5)');
-    ctx.lineWidth = 1 * dpr;
-    ctx.setLineDash([3 * dpr, 3 * dpr]);
-    ctx.beginPath();
-    ctx.moveTo(v.hoverHorizontalPosition, padT);
-    ctx.lineTo(v.hoverHorizontalPosition, padT + plotH);
-    ctx.stroke();
-    ctx.setLineDash([]);
+export function drawCursorTrace(view: DbfsView, drawing: CanvasRenderingContext2D, layout: ScopeLayout): void {
+  const { pixelRatio, paddingLeft, paddingTop, plotWidth, plotHeight } = layout;
+  if (view.showCursorTrace && view.hoverHorizontalPosition !== null && view.hoverHorizontalPosition >= paddingLeft && view.hoverHorizontalPosition <= paddingLeft + plotWidth) {
+    drawing.strokeStyle = wireframeInk('rgba(56, 189, 248, 0.6)', 'rgba(255, 255, 255, 0.5)');
+    drawing.lineWidth = 1 * pixelRatio;
+    drawing.setLineDash([3 * pixelRatio, 3 * pixelRatio]);
+    drawing.beginPath();
+    drawing.moveTo(view.hoverHorizontalPosition, paddingTop);
+    drawing.lineTo(view.hoverHorizontalPosition, paddingTop + plotHeight);
+    drawing.stroke();
+    drawing.setLineDash([]);
   }
 }
 
 /** Draws a filled circle. Why: each leading dot is one. */
-function dot(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, col: string): void {
-  ctx.fillStyle = col;
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.fill();
+function dot(drawing: CanvasRenderingContext2D, horizontal: number, vertical: number, radius: number, colour: string): void {
+  drawing.fillStyle = colour;
+  drawing.beginPath();
+  drawing.arc(horizontal, vertical, radius, 0, Math.PI * 2);
+  drawing.fill();
 }
 
 /** Draws a dot for the current value of each trace that is on, at the right edge. Why: the newest value must be easy to see. */
-export function drawLeadingDots(v: DbfsView, ctx: CanvasRenderingContext2D, L: ScopeLayout): void {
-  const { dpr, bufLen, dbToY } = L;
-  const curX = L.maxX;
-  const lastHeadIdx = (v.head - 1 + bufLen) % bufLen;
-  const curYL = dbToY(v.historyLeft[lastHeadIdx]);
-  const curYR = dbToY(v.historyRight[lastHeadIdx]);
-  const curYM = dbToY(v.historyLufsMomentary[lastHeadIdx]);
+export function drawLeadingDots(view: DbfsView, drawing: CanvasRenderingContext2D, layout: ScopeLayout): void {
+  const { pixelRatio, bufferLength, decibelsToVertical } = layout;
+  const currentHorizontal = layout.rightEdge;
+  const lastHeadIndex = (view.head - 1 + bufferLength) % bufferLength;
+  const currentLeftVertical = decibelsToVertical(view.historyLeft[lastHeadIndex]);
+  const currentRightVertical = decibelsToVertical(view.historyRight[lastHeadIndex]);
+  const currentMomentaryVertical = decibelsToVertical(view.historyLufsMomentary[lastHeadIndex]);
 
-  // The Ch B peak dot.
-  if (v.showChB) dot(ctx, curX, curYR, 3.2 * dpr, v.PAL.lineR);
-  // The Ch A peak dot (white).
-  if (v.showChA) dot(ctx, curX, curYL, 3.2 * dpr, v.PAL.lineL);
+  // The Channel B peak dot.
+  if (view.showRightChannel) dot(drawing, currentHorizontal, currentRightVertical, 3.2 * pixelRatio, view.PAL.lineR);
+  // The Channel A peak dot (white).
+  if (view.showLeftChannel) dot(drawing, currentHorizontal, currentLeftVertical, 3.2 * pixelRatio, view.PAL.lineL);
   // The dot of the sum L + R (forest green).
-  if (v.showSum) dot(ctx, curX, dbToY(v.historySum[lastHeadIdx]), 3.5 * dpr, v.PAL.lineSum);
+  if (view.showSum) dot(drawing, currentHorizontal, decibelsToVertical(view.historySum[lastHeadIndex]), 3.5 * pixelRatio, view.PAL.lineSum);
   // The dot of the difference L + (−R) (cyan).
-  if (v.showDiff) dot(ctx, curX, dbToY(v.historyDifference[lastHeadIdx]), 3.5 * dpr, v.PAL.lineDiff);
+  if (view.showDifference) dot(drawing, currentHorizontal, decibelsToVertical(view.historyDifference[lastHeadIndex]), 3.5 * pixelRatio, view.PAL.lineDiff);
 
   // The halo and the dot of the loudness.
-  if (v.showLufs) {
-    dot(ctx, curX, curYM, 7 * dpr, wireframeInk('rgba(244, 144, 44, 0.35)', 'rgba(255, 255, 255, 0.5)'));
-    dot(ctx, curX, curYM, 4.2 * dpr, v.PAL.lineLufs);
-    dot(ctx, curX, curYM, 1.8 * dpr, '#ffffff');
+  if (view.showLufs) {
+    dot(drawing, currentHorizontal, currentMomentaryVertical, 7 * pixelRatio, wireframeInk('rgba(244, 144, 44, 0.35)', 'rgba(255, 255, 255, 0.5)'));
+    dot(drawing, currentHorizontal, currentMomentaryVertical, 4.2 * pixelRatio, view.PAL.lineLufs);
+    dot(drawing, currentHorizontal, currentMomentaryVertical, 1.8 * pixelRatio, '#ffffff');
   }
 
   // The dot of the short-term loudness S (3 s).
-  if (v.showLufsS) dot(ctx, curX, dbToY(v.historyLufsShortTerm[lastHeadIdx]), 3.8 * dpr, v.PAL.textLufsS);
+  if (view.showLufsShortTerm) dot(drawing, currentHorizontal, decibelsToVertical(view.historyLufsShortTerm[lastHeadIndex]), 3.8 * pixelRatio, view.PAL.textLufsS);
   // The dot of the integrated loudness I.
-  if (v.showLufsI) dot(ctx, curX, dbToY(v.historyLufsIntegrated[lastHeadIdx]), 3.8 * dpr, v.PAL.textInteg);
+  if (view.showLufsIntegrated) dot(drawing, currentHorizontal, decibelsToVertical(view.historyLufsIntegrated[lastHeadIndex]), 3.8 * pixelRatio, view.PAL.textInteg);
 }

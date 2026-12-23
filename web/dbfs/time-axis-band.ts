@@ -7,22 +7,22 @@
  * pointer-input.ts. This file has no imports, so that a node test can load it.
  */
 
-/** The size of the time labels, in CSS px. */
-export const TIME_LABEL_PX = 10;
+/** The size of the time labels, in CSS (Cascading Style Sheets) pixels. */
+export const TIME_LABEL_PIXELS = 10;
 
-/** The gap between the axis line and the top of the labels, in CSS px. */
-export const TIME_LABEL_GAP_PX = 6;
+/** The gap between the axis line and the top of the labels, in CSS pixels. */
+export const TIME_LABEL_GAP_PIXELS = 6;
 
 /**
- * Gives the top and the bottom of the band of the time labels, in device px.
+ * Gives the top and the bottom of the band of the time labels, in device pixels.
  *
- * Why: a click in this band opens the clock. The band starts 6 px above the axis (the tick) and ends 1.5 lines of
+ * Why: a click in this band opens the clock. The band starts 6 pixels above the axis (the tick) and ends 1.5 lines of
  * the label font below the label top. The module foot is below it.
  */
-export function timeAxisBand(padT: number, plotH: number, dpr: number): { top: number; bottom: number } {
-  const axisY = padT + plotH;
+export function timeAxisBand(paddingTop: number, plotHeight: number, pixelRatio: number): { top: number; bottom: number } {
+  const axisVertical = paddingTop + plotHeight;
   return {
-    top: axisY - TIME_LABEL_GAP_PX * dpr,
-    bottom: axisY + TIME_LABEL_GAP_PX * dpr + TIME_LABEL_PX * dpr * 1.5,
+    top: axisVertical - TIME_LABEL_GAP_PIXELS * pixelRatio,
+    bottom: axisVertical + TIME_LABEL_GAP_PIXELS * pixelRatio + TIME_LABEL_PIXELS * pixelRatio * 1.5,
   };
 }

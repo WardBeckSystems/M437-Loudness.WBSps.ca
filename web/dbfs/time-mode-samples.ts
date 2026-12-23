@@ -4,10 +4,10 @@
  *
  * Why: one time scale in each file, so that a new scale is a new file. Used by: time-modes.ts.
  */
-import type { TimeModeSpec } from './time-mode-spec';
+import type { TimeModeDescription } from './time-mode-spec';
 
 /** The SAMPLES time scale. It has no ticks of its own. Why: timeModeSpec gives it for 'samples'. */
-export const TIME_MODE_SAMPLES: TimeModeSpec = {
+export const TIME_MODE_SAMPLES: TimeModeDescription = {
   label: 'SAMPLES',
   verticalGrid: true,
   steps: () => [],

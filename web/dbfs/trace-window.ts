@@ -11,54 +11,54 @@ import { isWarpedMode } from './time-modes';
 
 /** The samples that show in this frame and the values of the time warp. Why: each trace draws from the same window. */
 export interface TraceWindow {
-  capSec: number;
+  spanSeconds: number;
   beta: number;
-  logBetaDenom: number;
+  logBetaDenominator: number;
   warped: boolean;
   targetSamples: number;
-  startIdx: number;
-  minX: number;
+  startIndex: number;
+  leftEdge: number;
 }
 
 /** Gives the window of this frame, or null when fewer than 2 samples show (nothing to draw). Why: drawGraph needs it before the traces. */
-export function computeTraceWindow(v: DbfsView, L: ScopeLayout, capSec: number, beta: number, logBetaDenom: number): TraceWindow | null {
-  const maxSpanSamples = Math.round(capSec * v.captureSpeed);
-  const targetSamples = Math.min(v.count, maxSpanSamples);
+export function computeTraceWindow(view: DbfsView, layout: ScopeLayout, spanSeconds: number, beta: number, logBetaDenominator: number): TraceWindow | null {
+  const greatestSpanSamples = Math.round(spanSeconds * view.captureSpeed);
+  const targetSamples = Math.min(view.count, greatestSpanSamples);
   if (targetSamples < 2) return null;
 
-  const bufLen = L.bufLen;
-  const startIdx = (v.head - targetSamples + bufLen) % bufLen;
-  const warped = isWarpedMode(v.timeMode);
+  const bufferLength = layout.bufferLength;
+  const startIndex = (view.head - targetSamples + bufferLength) % bufferLength;
+  const warped = isWarpedMode(view.timeMode);
 
-  const ageToX = (tau: number): number => {
+  const ageToHorizontal = (fraction: number): number => {
     if (!warped) {
-      return L.padL + L.plotW * (1 - tau);
+      return layout.paddingLeft + layout.plotWidth * (1 - fraction);
     } else {
-      const u = tau <= 0.00001 ? 0 : Math.log(1 + beta * tau) / logBetaDenom;
-      return L.padL + L.plotW * (1 - u);
+      const warped = fraction <= 0.00001 ? 0 : Math.log(1 + beta * fraction) / logBetaDenominator;
+      return layout.paddingLeft + layout.plotWidth * (1 - warped);
     }
   };
 
   // The screen position of the oldest sample that shows.
-  const oldestAgeSec = (targetSamples - 1) / v.captureSpeed;
-  const oldestTau = Math.max(0, Math.min(1, oldestAgeSec / capSec));
-  const minX = Math.round(ageToX(oldestTau));
+  const oldestAgeSeconds = (targetSamples - 1) / view.captureSpeed;
+  const oldestFraction = Math.max(0, Math.min(1, oldestAgeSeconds / spanSeconds));
+  const leftEdge = Math.round(ageToHorizontal(oldestFraction));
 
-  return { capSec, beta, logBetaDenom, warped, targetSamples, startIdx, minX };
+  return { spanSeconds, beta, logBetaDenominator, warped, targetSamples, startIndex, leftEdge };
 }
 
 /** Gives the sample position k (0 = the oldest that shows) at screen x, and the warp coordinate u (0 in linear mode). Why: drawCurve samples one value for each pixel column. */
-export function kAtX(v: DbfsView, L: ScopeLayout, win: TraceWindow, x: number): [number, number] {
-  const normX = Math.max(0, Math.min(1, (x - L.padL) / L.plotW));
-  let tau;
-  let u = 0;
-  if (!win.warped) {
-    tau = 1 - normX;
+export function sampleIndexAt(view: DbfsView, layout: ScopeLayout, traceWindow: TraceWindow, horizontal: number): [number, number] {
+  const normalisedHorizontal = Math.max(0, Math.min(1, (horizontal - layout.paddingLeft) / layout.plotWidth));
+  let fraction;
+  let warped = 0;
+  if (!traceWindow.warped) {
+    fraction = 1 - normalisedHorizontal;
   } else {
-    u = 1 - normX;
-    tau = (Math.pow(1 + win.beta, u) - 1) / win.beta;
+    warped = 1 - normalisedHorizontal;
+    fraction = (Math.pow(1 + traceWindow.beta, warped) - 1) / traceWindow.beta;
   }
-  const age = Math.max(0, Math.min(win.capSec, tau * win.capSec));
-  const kf = (win.targetSamples - 1) - age * v.captureSpeed;
-  return [Math.max(0, Math.min(win.targetSamples - 1, kf)), u];
+  const age = Math.max(0, Math.min(traceWindow.spanSeconds, fraction * traceWindow.spanSeconds));
+  const sampleFraction = (traceWindow.targetSamples - 1) - age * view.captureSpeed;
+  return [Math.max(0, Math.min(traceWindow.targetSamples - 1, sampleFraction)), warped];
 }

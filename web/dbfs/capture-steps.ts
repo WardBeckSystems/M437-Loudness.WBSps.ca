@@ -7,9 +7,9 @@
  */
 
 /**
- * The steps of the capture length, 10 s … 5 min.
+ * The steps of the capture length, 10 s … 5 minimum.
  *
- * Why: no analyzer keeps more than 5 minutes (user, 2026-12-05: "no more than 5 min history ever").
+ * Why: no analyzer keeps more than 5 minutes (user, 2026-12-05: "no more than 5 minimum history ever").
  */
 export const CAPTURE_STEPS = [
   { sec: 10, label: '10s' },
@@ -26,7 +26,7 @@ export const CAPTURE_STEPS = [
   { sec: 300, label: '5 min' }
 ];
 
-/** The steps of the capture speed (60, 120, 240, 480, 960 FPS). Why: the speed slider moves in these steps. */
+/** The steps of the capture speed (60, 120, 240, 480, 960 FPS (frames per second)). Why: the speed slider moves in these steps. */
 export const SPEED_STEPS = [
   { fps: 60, label: '60 FPS (Eco)', warning: null },
   { fps: 120, label: '120 FPS (Standard)', warning: null },
@@ -36,33 +36,33 @@ export const SPEED_STEPS = [
 ];
 
 /** Gives the capture length in seconds for a slider position. Why: the capture-length slider gives a step index. */
-export function sliderToSeconds(val: number | string): number {
-  const idx = Math.max(0, Math.min(CAPTURE_STEPS.length - 1, Math.round(Number(val))));
-  return CAPTURE_STEPS[idx].sec;
+export function sliderToSeconds(sliderValue: number | string): number {
+  const index = Math.max(0, Math.min(CAPTURE_STEPS.length - 1, Math.round(Number(sliderValue))));
+  return CAPTURE_STEPS[index].sec;
 }
 
 /** Gives the slider position nearest to a capture length in seconds. Why: the slider shows a saved length. */
-export function secondsToSlider(sec: number): number {
-  let bestIdx = 0;
-  let minDiff = Infinity;
-  for (let i = 0; i < CAPTURE_STEPS.length; i++) {
-    const diff = Math.abs(CAPTURE_STEPS[i].sec - sec);
-    if (diff < minDiff) {
-      minDiff = diff;
-      bestIdx = i;
+export function secondsToSlider(seconds: number): number {
+  let bestIndex = 0;
+  let smallestDifference = Infinity;
+  for (let index = 0; index < CAPTURE_STEPS.length; index++) {
+    const difference = Math.abs(CAPTURE_STEPS[index].sec - seconds);
+    if (difference < smallestDifference) {
+      smallestDifference = difference;
+      bestIndex = index;
     }
   }
-  return bestIdx;
+  return bestIndex;
 }
 
-/** Gives the label of a capture length (for example '1 min 30'). Why: the capture controls show the length as text. */
-export function formatDuration(sec: number): string {
-  const step = CAPTURE_STEPS.find(s => s.sec === sec);
+/** Gives the label of a capture length (for example '1 minimum 30'). Why: the capture controls show the length as text. */
+export function formatDuration(seconds: number): string {
+  const step = CAPTURE_STEPS.find(step => step.sec === seconds);
   if (step) return step.label;
-  if (sec < 60) return sec + 's';
-  const m = Math.floor(sec / 60);
-  const remS = sec % 60;
-  if (m >= 5) return '5 min';
-  if (remS > 0) return `${m} min ${remS}`;
-  return `${m} min`;
+  if (seconds < 60) return seconds + 's';
+  const minutes = Math.floor(seconds / 60);
+  const remainingSeconds = seconds % 60;
+  if (minutes >= 5) return '5 min';
+  if (remainingSeconds > 0) return `${minutes} min ${remainingSeconds}`;
+  return `${minutes} min`;
 }

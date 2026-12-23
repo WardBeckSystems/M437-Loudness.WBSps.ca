@@ -91,8 +91,8 @@ export function drawMosMarks(view: DbfsView, context: CanvasRenderingContext2D, 
   const spanSeconds = view.getActiveSpanSeconds();
   const list = mosFeed.recent(spanSeconds * 1000);
   if (!list.length) return;
-  const { padT: plotTop, plotW: plotWidth, plotH: plotHeight, maxX: plotRight } = layout;
-  const pixelRatio = layout.dpr, plotLeft = layout.padL;
+  const { paddingTop: plotTop, plotWidth: plotWidth, plotHeight: plotHeight, rightEdge: plotRight } = layout;
+  const pixelRatio = layout.pixelRatio, plotLeft = layout.paddingLeft;
   const beta = view.beta || (view.timeMode === 'super_log' ? 60 : 15);
   const logBetaDenominator = view.logBetaDenominator || Math.log(1 + beta);
   const warped = isWarpedMode(view.timeMode);

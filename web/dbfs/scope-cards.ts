@@ -25,8 +25,8 @@ function loadScopeCards(wrapper: HTMLElement): Promise<ScopeCards> {
   if (!cardsLoading) {
     cardsLoading = Promise.all([import('./ntp-receipt-card'), import('./watermark-card')])
       .then(([ntpReceiptCardModule, watermarkCardModule]) => {
-        ntpReceiptCardModule.ntpReceiptCard.init(wrapper);
-        watermarkCardModule.watermarkCard.init(wrapper);
+        ntpReceiptCardModule.ntpReceiptCard.initialise(wrapper);
+        watermarkCardModule.watermarkCard.initialise(wrapper);
         loadedCards = { ntpReceiptCard: ntpReceiptCardModule.ntpReceiptCard, watermarkCard: watermarkCardModule.watermarkCard };
         return loadedCards;
       });

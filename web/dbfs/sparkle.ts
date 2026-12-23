@@ -2,57 +2,57 @@
 /**
  * The sparkle: a star with four points, drawn on a canvas.
  *
- * Why: it is a drawing shape, not a part of the NTP markers. Used by: ntp-dots.ts (re-export for minute-markers.ts).
+ * Why: it is a drawing shape, not a part of the NTP (Network Time Protocol) markers. Used by: ntp-dots.ts (re-export for minute-markers.ts).
  */
 
 /**
- * Draws a sparkle (✦): a star with four points, at (cx, cy), with an optional rotation.
+ * Draws a sparkle (✦): a star with four points, at (centre horizontal, centre vertical), with an optional rotation.
  *
  * Why: the minute markers flash with sparkles on the timeline (minute-markers.ts).
  */
 export function drawSparkle(
-  ctx: CanvasRenderingContext2D,
+  drawing: CanvasRenderingContext2D,
   cx: number,
-  cy: number,
+  centreVertical: number,
   size: number,
   opacity: number,
-  col: string,
+  colour: string,
   rot: number = 0
 ): void {
   if (size <= 0.2 || opacity <= 0.01) return;
-  ctx.save();
-  ctx.translate(cx, cy);
-  if (rot !== 0) ctx.rotate(rot);
-  ctx.globalAlpha = Math.max(0, Math.min(1, opacity));
-  ctx.fillStyle = col;
+  drawing.save();
+  drawing.translate(cx, centreVertical);
+  if (rot !== 0) drawing.rotate(rot);
+  drawing.globalAlpha = Math.max(0, Math.min(1, opacity));
+  drawing.fillStyle = colour;
 
   // The body of the star (four points).
-  ctx.beginPath();
-  ctx.moveTo(0, -size);
-  ctx.quadraticCurveTo(0, 0, size, 0);
-  ctx.quadraticCurveTo(0, 0, 0, size);
-  ctx.quadraticCurveTo(0, 0, -size, 0);
-  ctx.quadraticCurveTo(0, 0, 0, -size);
-  ctx.closePath();
-  ctx.fill();
+  drawing.beginPath();
+  drawing.moveTo(0, -size);
+  drawing.quadraticCurveTo(0, 0, size, 0);
+  drawing.quadraticCurveTo(0, 0, 0, size);
+  drawing.quadraticCurveTo(0, 0, -size, 0);
+  drawing.quadraticCurveTo(0, 0, 0, -size);
+  drawing.closePath();
+  drawing.fill();
 
   // Thin rays in a cross for the bright sparkles.
   if (size >= 2.0 && opacity >= 0.4) {
-    ctx.strokeStyle = col;
-    ctx.lineWidth = Math.max(0.6, size * 0.14);
-    ctx.beginPath();
-    ctx.moveTo(0, -size * 1.4);
-    ctx.lineTo(0, size * 1.4);
-    ctx.moveTo(-size * 1.4, 0);
-    ctx.lineTo(size * 1.4, 0);
-    ctx.stroke();
+    drawing.strokeStyle = colour;
+    drawing.lineWidth = Math.max(0.6, size * 0.14);
+    drawing.beginPath();
+    drawing.moveTo(0, -size * 1.4);
+    drawing.lineTo(0, size * 1.4);
+    drawing.moveTo(-size * 1.4, 0);
+    drawing.lineTo(size * 1.4, 0);
+    drawing.stroke();
   }
 
   // The white core.
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath();
-  ctx.arc(0, 0, Math.max(0.6, size * 0.26), 0, Math.PI * 2);
-  ctx.fill();
+  drawing.fillStyle = '#ffffff';
+  drawing.beginPath();
+  drawing.arc(0, 0, Math.max(0.6, size * 0.26), 0, Math.PI * 2);
+  drawing.fill();
 
-  ctx.restore();
+  drawing.restore();
 }

@@ -8,46 +8,46 @@ import type { DbfsView } from '../dbfs-view';
 import type { TimeScaleMode } from '../../../src/types/telemetry';
 import { CAPTURE_STEPS, SPEED_STEPS } from './capture-steps';
 
-/** Connects the time-scale keys, the length and speed sliders and CLEAR. Why: initCanvas calls it once. */
-export function bindCaptureControls(v: DbfsView): void {
-  const btnLog = document.getElementById('btnScopeLog');
-  const btnSuperLog = document.getElementById('btnScopeSuperLog');
-  const btnLin = document.getElementById('btnScopeLin');
-  const btnSamples = document.getElementById('btnScopeSamples');
+/** Connects the time-scale keys, the length and speed sliders and CLEAR. Why: initialiseCanvas calls it once. */
+export function bindCaptureControls(view: DbfsView): void {
+  const logButton = document.getElementById('btnScopeLog');
+  const superLogButton = document.getElementById('btnScopeSuperLog');
+  const linearButton = document.getElementById('btnScopeLin');
+  const samplesButton = document.getElementById('btnScopeSamples');
   const lengthSlider = document.getElementById('scopeLengthSlider') as HTMLInputElement | null;
-  const lengthVal = document.getElementById('scopeLengthVal');
-  const btnClear = document.getElementById('btnScopeClear');
+  const lengthValue = document.getElementById('scopeLengthVal');
+  const clearButton = document.getElementById('btnScopeClear');
   const speedSlider = document.getElementById('scopeSpeedSlider') as HTMLInputElement | null;
-  const speedVal = document.getElementById('scopeSpeedVal');
+  const speedValue = document.getElementById('scopeSpeedVal');
 
   const pick = (mode: TimeScaleMode) => () => {
-    v.setTimeMode(mode);
-    if (v.onTimeModeChange) v.onTimeModeChange(mode);
+    view.setTimeMode(mode);
+    if (view.onTimeModeChange) view.onTimeModeChange(mode);
   };
-  if (btnLog && btnLin) {
-    btnLog.addEventListener('click', pick('log'));
-    if (btnSuperLog) btnSuperLog.addEventListener('click', pick('super_log'));
-    btnLin.addEventListener('click', pick('lin'));
-    if (btnSamples) btnSamples.addEventListener('click', pick('samples'));
+  if (logButton && linearButton) {
+    logButton.addEventListener('click', pick('log'));
+    if (superLogButton) superLogButton.addEventListener('click', pick('super_log'));
+    linearButton.addEventListener('click', pick('lin'));
+    if (samplesButton) samplesButton.addEventListener('click', pick('samples'));
   }
 
   if (lengthSlider) {
     lengthSlider.min = '0';
     lengthSlider.max = String(CAPTURE_STEPS.length - 1);
     lengthSlider.step = '1';
-    lengthSlider.value = String(v.secondsToSlider(v.captureLength));
-    if (lengthVal) lengthVal.textContent = v.formatDuration(v.captureLength);
-    lengthSlider.addEventListener('input', (e: any) => {
-      const sliderPos = parseFloat(e.target.value);
-      v.captureLength = v.sliderToSeconds(sliderPos);
-      if (lengthVal) lengthVal.textContent = v.formatDuration(v.captureLength);
+    lengthSlider.value = String(view.secondsToSlider(view.captureLength));
+    if (lengthValue) lengthValue.textContent = view.formatDuration(view.captureLength);
+    lengthSlider.addEventListener('input', (domEvent: any) => {
+      const sliderPosition = parseFloat(domEvent.target.value);
+      view.captureLength = view.sliderToSeconds(sliderPosition);
+      if (lengthValue) lengthValue.textContent = view.formatDuration(view.captureLength);
     });
   }
 
-  if (btnClear) {
-    btnClear.addEventListener('click', () => {
-      v.clear();
-      if (v.onClear) v.onClear();
+  if (clearButton) {
+    clearButton.addEventListener('click', () => {
+      view.clear();
+      if (view.onClear) view.onClear();
     });
   }
 
@@ -55,23 +55,23 @@ export function bindCaptureControls(v: DbfsView): void {
     speedSlider.min = '0';
     speedSlider.max = String(SPEED_STEPS.length - 1);
     speedSlider.step = '1';
-    let initIdx = SPEED_STEPS.findIndex(s => s.fps === v.captureSpeed);
-    if (initIdx < 0) initIdx = 2; // The default is 240 FPS.
-    speedSlider.value = String(initIdx);
-    if (speedVal) speedVal.textContent = SPEED_STEPS[initIdx].label;
+    let initialIndex = SPEED_STEPS.findIndex(step => step.fps === view.captureSpeed);
+    if (initialIndex < 0) initialIndex = 2; // The default is 240 FPS (frames per second).
+    speedSlider.value = String(initialIndex);
+    if (speedValue) speedValue.textContent = SPEED_STEPS[initialIndex].label;
 
     const warningBox = document.getElementById('scopeSpeedWarning');
     const warningText = document.getElementById('scopeSpeedWarningText');
 
-    speedSlider.addEventListener('input', (e: any) => {
-      const idx = Math.max(0, Math.min(SPEED_STEPS.length - 1, parseInt(e.target.value, 10)));
-      const step = SPEED_STEPS[idx];
-      if (v.captureSpeed !== step.fps) {
-        v.captureSpeed = step.fps;
+    speedSlider.addEventListener('input', (domEvent: any) => {
+      const index = Math.max(0, Math.min(SPEED_STEPS.length - 1, parseInt(domEvent.target.value, 10)));
+      const step = SPEED_STEPS[index];
+      if (view.captureSpeed !== step.fps) {
+        view.captureSpeed = step.fps;
         // Make the ring buffers again for the new speed (maxCaptureSec long). The old history goes.
-        v.resizeBuffer(Math.round(v.maximumCaptureSeconds * v.captureSpeed));
+        view.resizeBuffer(Math.round(view.maximumCaptureSeconds * view.captureSpeed));
       }
-      if (speedVal) speedVal.textContent = step.label;
+      if (speedValue) speedValue.textContent = step.label;
 
       if (step.warning) {
         if (warningBox && warningText) {

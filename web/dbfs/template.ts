@@ -1,13 +1,13 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /**
- * The HTML of the scope: the canvas wrapper, the NOW key and the hover HUD card (floating or docked).
+ * The HTML (HyperText Markup Language) of the scope: the canvas wrapper, the NOW key and the hover HUD card (floating or docked).
  *
  * Why: the markup is long. A separate file keeps it out of the code. Used by: init-canvas.ts.
  */
 
 import { markRowsHtml } from './mark-parts';
 
-/** The scope's HTML. Why: initCanvas puts it into the container after the VU module. */
+/** The scope's HTML. Why: initialiseCanvas puts it into the container after the VU (Volume Unit) module. */
 export const DBFS_TEMPLATE = `
       <div class="dbfs-inner" style="position:relative;width:100%;height:100%;flex:1;display:flex;flex-direction:column;background:var(--dbfs-bg, #07090c);overflow:hidden;user-select:none;">
         <!-- Hardware Accelerated Canvas Plot Area with Floating Hover HUD -->

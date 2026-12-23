@@ -12,13 +12,13 @@ export function createDarkPalette(): Record<string, string> {
     grid: '#1a202c',
     gridTime: '#141824',
     gridRef: '#15803d',         // The −18 dBFS digital reference.
-    gridTargetBrd: '#10b981',    // The −24 LUFS broadcast target (EBU R128 / ATSC A/85).
+    gridTargetBrd: '#10b981',    // The −24 LUFS (Loudness Units relative to Full Scale) broadcast target (EBU (European Broadcasting Union) R128 / ATSC (Advanced Television Systems Committee) A/85).
     gridTargetStr: '#f97316',    // The −14 LUFS streaming target (an orange dotted line with orange text).
     gridWarn: '#d97706',        // The −3 dBFS headroom warning.
     gridClip: '#dc2626',        // The 0 dBFS ceiling.
     textMuted: '#64748b',
-    textCyan: '#ffffff',        // Ch A (the left peak, white).
-    textGold: '#ef4444',        // Ch B (the right peak, red).
+    textCyan: '#ffffff',        // Channel A (the left peak, white).
+    textGold: '#ef4444',        // Channel B (the right peak, red).
     textSum: '#22c55e',         // The sum L + R (forest green).
     textDiff: '#06b6d4',        // The difference L + (−R) (cyan).
     textLufs: '#f4902c',        // The momentary loudness (LUFS), R244 G144 B44.
@@ -34,7 +34,7 @@ export function createDarkPalette(): Record<string, string> {
     fillSum: 'rgba(34, 197, 94, 0.09)',
     fillDiff: 'rgba(6, 182, 212, 0.08)',
     fillLufs: 'rgba(244, 144, 44, 0.14)',
-    phase: 'rgba(168, 85, 247, 0.85)', // The phase band and its trace (MXL: blue).
+    phase: 'rgba(168, 85, 247, 0.85)', // The phase band and its trace (MXL (Media eXchange Layer): blue).
     fillLufsSolid: '#3a2410', fillPhaseSolid: '#2a1846', // Solid and stacked (2026-12-10).
   };
 }

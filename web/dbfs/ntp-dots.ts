@@ -14,7 +14,7 @@ import { isWarpedMode } from './time-modes';
 // drawSparkle moved to sparkle.ts. minute-markers.ts imports it from here.
 export { drawSparkle } from './sparkle';
 
-/** The path of the 11-point Canadian maple leaf (centre at 0, 0; approx. 22 × 22 units). Why: each NTP marker is this leaf. */
+/** The path of the 11-point Canadian maple leaf (centre at 0, 0; approximately 22 × 22 units). Why: each NTP (Network Time Protocol) marker is this leaf. */
 const MAPLE_LEAF_PATH = new Path2D(`
   M 0 -11
   L 1.6 -6.8
@@ -43,16 +43,16 @@ const MAPLE_LEAF_PATH = new Path2D(`
 `);
 
 /**
- * Gives the colour of a leaf: red for an NRC server (amber for CHU), blue for another NTP server, grey when chrony is
- * not synchronized or the check was only an HTTP Date header (issue #95).
+ * Gives the colour of a leaf: red for an NRC (National Research Council Canada time service) server (amber for `CHU`), blue for another NTP server, grey when chrony is
+ * not synchronized or the check was only an HTTP (HyperText Transfer Protocol) Date header (issue #95).
  *
  * Why: a leaf must not look like an NRC atomic-time check when it is not one.
  */
-function leafColour(r: NtpReceipt, isMcCurdy: boolean): string {
-  if (r.status !== 'LOCKED') return '#94a3b8';
-  if (!r.nrc) return '#38bdf8';
+function leafColour(receipt: NtpReceipt, isMcCurdy: boolean): string {
+  if (receipt.status !== 'LOCKED') return '#94a3b8';
+  if (!receipt.nrc) return '#38bdf8';
   if (isMcCurdy) return '#dc2626';
-  return r.server.includes('chu') || r.serverName.includes('CHU') ? '#f59e0b' : '#ef4444';
+  return receipt.server.includes('chu') || receipt.serverName.includes('CHU') ? '#f59e0b' : '#ef4444';
 }
 
 /**
@@ -60,111 +60,111 @@ function leafColour(r: NtpReceipt, isMcCurdy: boolean): string {
  *
  * Why: the user sees when the clock got a real time answer, and from where (leafColour).
  */
-export function drawNtpDots(v: DbfsView, ctx: CanvasRenderingContext2D, L: ScopeLayout, nowMs: number): void {
-  const { dpr, padL, padT, plotW, plotH, maxX } = L;
-  const capSec = v.getActiveSpanSeconds();
-  const beta = v.beta || (v.timeMode === 'super_log' ? 60 : 15);
-  const logBetaDenom = v.logBetaDenominator || Math.log(1 + beta);
-  const warped = isWarpedMode(v.timeMode);
+export function drawNtpDots(view: DbfsView, drawing: CanvasRenderingContext2D, layout: ScopeLayout, nowMilliseconds: number): void {
+  const { pixelRatio, paddingLeft, paddingTop, plotWidth, plotHeight, rightEdge } = layout;
+  const spanSeconds = view.getActiveSpanSeconds();
+  const beta = view.beta || (view.timeMode === 'super_log' ? 60 : 15);
+  const logBetaDenominator = view.logBetaDenominator || Math.log(1 + beta);
+  const warped = isWarpedMode(view.timeMode);
 
   // Clear the list of visible dots for this frame.
-  v.visibleNtpDots = [];
+  view.visibleNtpDots = [];
 
-  const receipts = ntpService.getRecentReceipts(capSec * 1000);
+  const receipts = ntpService.getRecentReceipts(spanSeconds * 1000);
   if (!receipts || receipts.length === 0) return;
 
-  const dotY = Math.round(padT + plotH - 14 * dpr);
+  const dotVertical = Math.round(paddingTop + plotHeight - 14 * pixelRatio);
   const isMcCurdy = document.body.classList.contains('theme-mccurdy') ||
                     document.body.classList.contains('theme-mccurdy-light');
 
   for (const receipt of receipts) {
-    const ageSec = (nowMs - receipt.timestamp) / 1000;
-    if (ageSec < 0 || ageSec > capSec) continue;
+    const ageSeconds = (nowMilliseconds - receipt.timestamp) / 1000;
+    if (ageSeconds < 0 || ageSeconds > spanSeconds) continue;
 
     // Calculate the x position for the time scale of the scope.
-    const tau = Math.max(0, Math.min(1, ageSec / capSec));
-    let x: number;
+    const fraction = Math.max(0, Math.min(1, ageSeconds / spanSeconds));
+    let horizontal: number;
     if (!warped) {
-      x = Math.round(padL + plotW * (1 - tau));
+      horizontal = Math.round(paddingLeft + plotWidth * (1 - fraction));
     } else {
-      const u = tau <= 0.00001 ? 0 : Math.log(1 + beta * tau) / logBetaDenom;
-      x = Math.round(padL + plotW * (1 - u));
+      const warped = fraction <= 0.00001 ? 0 : Math.log(1 + beta * fraction) / logBetaDenominator;
+      horizontal = Math.round(paddingLeft + plotWidth * (1 - warped));
     }
 
-    if (x < padL || x > maxX) continue;
+    if (horizontal < paddingLeft || horizontal > rightEdge) continue;
 
-    const isHovered = (v.hoveredNtpReceipt?.id === receipt.id);
+    const isHovered = (view.hoveredNtpReceipt?.id === receipt.id);
 
     // Record the dot for the hit test in pointer-input.ts.
-    const hitRadius = 16 * dpr;
+    const hitRadius = 16 * pixelRatio;
     const dotRecord: VisibleNtpDot = {
       receipt,
-      x,
-      y: dotY,
+      x: horizontal,
+      y: dotVertical,
       radius: hitRadius,
-      ageSec
+      ageSec: ageSeconds
     };
-    v.visibleNtpDots.push(dotRecord);
+    view.visibleNtpDots.push(dotRecord);
 
-    ctx.save();
+    drawing.save();
 
     // 1. The vertical line of the event (only on hover).
     if (isHovered) {
-      ctx.beginPath();
-      ctx.setLineDash([3 * dpr, 3 * dpr]);
-      ctx.strokeStyle = isMcCurdy ? 'rgba(220, 38, 38, 0.85)' : 'rgba(56, 189, 248, 0.85)';
-      ctx.lineWidth = 1.5 * dpr;
-      ctx.moveTo(x, padT);
-      ctx.lineTo(x, padT + plotH);
-      ctx.stroke();
-      ctx.setLineDash([]);
+      drawing.beginPath();
+      drawing.setLineDash([3 * pixelRatio, 3 * pixelRatio]);
+      drawing.strokeStyle = isMcCurdy ? 'rgba(220, 38, 38, 0.85)' : 'rgba(56, 189, 248, 0.85)';
+      drawing.lineWidth = 1.5 * pixelRatio;
+      drawing.moveTo(horizontal, paddingTop);
+      drawing.lineTo(horizontal, paddingTop + plotHeight);
+      drawing.stroke();
+      drawing.setLineDash([]);
     }
 
     // 2. The maple leaf (no sparkles, no rings).
-    ctx.save();
-    ctx.translate(x, dotY);
-    const leafScale = (isHovered ? 0.85 : 0.65) * dpr;
-    ctx.scale(leafScale, leafScale);
+    drawing.save();
+    drawing.translate(horizontal, dotVertical);
+    const leafScale = (isHovered ? 0.85 : 0.65) * pixelRatio;
+    drawing.scale(leafScale, leafScale);
 
     const leafFill = isHovered ? '#f87171' : leafColour(receipt, isMcCurdy);
-    ctx.fillStyle = leafFill;
-    ctx.fill(MAPLE_LEAF_PATH);
+    drawing.fillStyle = leafFill;
+    drawing.fill(MAPLE_LEAF_PATH);
 
     if (isHovered) {
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 1.2 / leafScale;
-      ctx.stroke(MAPLE_LEAF_PATH);
+      drawing.strokeStyle = '#ffffff';
+      drawing.lineWidth = 1.2 / leafScale;
+      drawing.stroke(MAPLE_LEAF_PATH);
     }
-    ctx.restore();
+    drawing.restore();
 
     // 3. The badge with the details (only on hover).
     if (isHovered) {
-      ctx.font = `bold ${Math.round(10.5 * dpr)}px ui-monospace, "SF Mono", monospace`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'bottom';
+      drawing.font = `bold ${Math.round(10.5 * pixelRatio)}px ui-monospace, "SF Mono", monospace`;
+      drawing.textAlign = 'center';
+      drawing.textBaseline = 'bottom';
 
       const off = receipt.offsetMs;
       const kind = receipt.syncSource === 'http-date' ? 'HTTP DATE' : receipt.nrc ? 'NRC NTP' : 'NTP';
       const offText = off === null ? '' : ` (${off >= 0 ? '+' : ''}${off.toFixed(2)}ms)`;
       const badgeText = `${kind} ${receipt.status} · ${receipt.server}${offText}`;
-      const textMetrics = ctx.measureText(badgeText);
-      const bgW = textMetrics.width + 12 * dpr;
-      const bgH = 18 * dpr;
-      const bgX = Math.max(padL + bgW / 2, Math.min(maxX - bgW / 2, x));
-      const bgY = dotY - 14 * dpr;
+      const textMetrics = drawing.measureText(badgeText);
+      const backgroundWidth = textMetrics.width + 12 * pixelRatio;
+      const backgroundHeight = 18 * pixelRatio;
+      const backgroundHorizontal = Math.max(paddingLeft + backgroundWidth / 2, Math.min(rightEdge - backgroundWidth / 2, horizontal));
+      const backgroundVertical = dotVertical - 14 * pixelRatio;
 
-      ctx.fillStyle = isMcCurdy ? 'rgba(254, 252, 243, 0.96)' : 'rgba(15, 23, 42, 0.95)';
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 1 * dpr;
-      ctx.beginPath();
-      ctx.roundRect(bgX - bgW / 2, bgY - bgH, bgW, bgH, 4 * dpr);
-      ctx.fill();
-      ctx.stroke();
+      drawing.fillStyle = isMcCurdy ? 'rgba(254, 252, 243, 0.96)' : 'rgba(15, 23, 42, 0.95)';
+      drawing.strokeStyle = '#38bdf8';
+      drawing.lineWidth = 1 * pixelRatio;
+      drawing.beginPath();
+      drawing.roundRect(backgroundHorizontal - backgroundWidth / 2, backgroundVertical - backgroundHeight, backgroundWidth, backgroundHeight, 4 * pixelRatio);
+      drawing.fill();
+      drawing.stroke();
 
-      ctx.fillStyle = isMcCurdy ? '#0f172a' : '#38bdf8';
-      ctx.fillText(badgeText, bgX, bgY - 4 * dpr);
+      drawing.fillStyle = isMcCurdy ? '#0f172a' : '#38bdf8';
+      drawing.fillText(badgeText, backgroundHorizontal, backgroundVertical - 4 * pixelRatio);
     }
 
-    ctx.restore();
+    drawing.restore();
   }
 }

@@ -1,6 +1,6 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /**
- * The closed captions on the scope: each caption row that came in as ANC, in its lane above the trace, at the time when
+ * The closed captions on the scope: each caption row that came in as ANC (Ancillary data), in its lane above the trace, at the time when
  * it was said.
  *
  * Why: the user asked for it (user, 2026-12-14: "in the loudness I would like to have a voice to text recognition over
@@ -19,136 +19,136 @@ import type { ScopeLayout } from './layout';
 import { isWarpedMode } from './time-modes';
 import { captions, type SeenRow } from '../../../src/app/captions-feed';
 
-/** The lanes of rows, and the time of a fade, in ms. */
-const LANES = 5, FADE_MS = 900;
-/** The sprites to keep. Why: five minutes of speech is approx. 150 rows. */
+/** The lanes of rows, and the time of a fade, in milliseconds. */
+const LANES = 5, FADE_MILLISECONDS = 900;
+/** The sprites to keep. Why: five minutes of speech is approximately 150 rows. */
 const KEPT = 260;
 
 /** What a row has on the screen. */
-interface Shown { alpha: number; gone: boolean; x: number; left: number; right: number; y: number; h: number }
+interface Shown { alpha: number; gone: boolean; horizontal: number; left: number; right: number; vertical: number; height: number }
 const shown = new Map<number, Shown>();
-/** The rows drawn once, with their background: the scope's canvas gets no text (XTM#98, #113). */
+/** The rows drawn once, with their background: the scope's canvas gets no text (XTM (Ward-Beck XTM console)#98, #113). */
 const sprites = new Map<string, HTMLCanvasElement>();
 let hovered = -1;
-let lastMs = 0;
+let lastMilliseconds = 0;
 let scale = '';
 
 /** Gives the picture of a row: the time it was said, then its words, on a dark strip. */
-function sprite(r: SeenRow, px: number, dpr: number): HTMLCanvasElement | null {
-  const key = `${r.seq}|${r.text}|${px}`;
-  let c = sprites.get(key);
-  if (c) return c;
-  c = document.createElement('canvas');
-  const g = c.getContext('2d');
-  if (!g) return null;
+function sprite(row: SeenRow, fontPixels: number, pixelRatio: number): HTMLCanvasElement | null {
+  const key = `${row.seq}|${row.text}|${fontPixels}`;
+  let canvas = sprites.get(key);
+  if (canvas) return canvas;
+  canvas = document.createElement('canvas');
+  const drawing = canvas.getContext('2d');
+  if (!drawing) return null;
   // The axis of the scope is the local time, so the row's time is too.
-  const t = new Date(captions.localMs(r.at));
-  const tc = [t.getHours(), t.getMinutes(), t.getSeconds()].map((n) => String(n).padStart(2, '0')).join(':');
-  const small = `600 ${Math.round(px * 0.78)}px ui-monospace, "SF Mono", monospace`;
-  const big = `600 ${px}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
-  const pad = Math.round(5 * dpr);
-  g.font = small;
-  const tw = g.measureText(tc).width;
-  g.font = big;
-  c.width = Math.ceil(tw + g.measureText(r.text).width + pad * 3);
-  c.height = Math.round(px * 1.6);
-  g.fillStyle = 'rgba(0, 0, 0, 0.78)';
-  g.beginPath();
-  g.roundRect(0, 0, c.width, c.height, 2 * dpr);
-  g.fill();
-  g.textBaseline = 'middle';
-  g.font = small;
-  g.fillStyle = '#ffd84a';
-  g.fillText(tc, pad, c.height / 2 + dpr * 0.5);
-  g.font = big;
-  g.fillStyle = '#ffffff';
-  g.fillText(r.text, pad * 2 + tw, c.height / 2 + dpr * 0.5);
+  const captionTime = new Date(captions.localMs(row.at));
+  const tc = [captionTime.getHours(), captionTime.getMinutes(), captionTime.getSeconds()].map((part) => String(part).padStart(2, '0')).join(':');
+  const small = `600 ${Math.round(fontPixels * 0.78)}px ui-monospace, "SF Mono", monospace`;
+  const big = `600 ${fontPixels}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
+  const pad = Math.round(5 * pixelRatio);
+  drawing.font = small;
+  const textWidth = drawing.measureText(tc).width;
+  drawing.font = big;
+  canvas.width = Math.ceil(textWidth + drawing.measureText(row.text).width + pad * 3);
+  canvas.height = Math.round(fontPixels * 1.6);
+  drawing.fillStyle = 'rgba(0, 0, 0, 0.78)';
+  drawing.beginPath();
+  drawing.roundRect(0, 0, canvas.width, canvas.height, 2 * pixelRatio);
+  drawing.fill();
+  drawing.textBaseline = 'middle';
+  drawing.font = small;
+  drawing.fillStyle = '#ffd84a';
+  drawing.fillText(tc, pad, canvas.height / 2 + pixelRatio * 0.5);
+  drawing.font = big;
+  drawing.fillStyle = '#ffffff';
+  drawing.fillText(row.text, pad * 2 + textWidth, canvas.height / 2 + pixelRatio * 0.5);
   if (sprites.size >= KEPT) sprites.delete(sprites.keys().next().value!);
-  sprites.set(key, c);
-  return c;
+  sprites.set(key, canvas);
+  return canvas;
 }
 
 /** Sets the row below the pointer at (x, y), and tells if there is one. Why: pointer-input.ts calls it on each move. */
-export function hoverCaption(x: number | null, y: number): boolean {
+export function hoverCaption(horizontal: number | null, vertical: number): boolean {
   hovered = -1;
-  if (x === null) return false;
+  if (horizontal === null) return false;
   let near = 6 * (window.devicePixelRatio || 1);
-  for (const [seq, s] of shown) {
-    if (s.alpha > 0.4 && x >= s.left && x <= s.right && y >= s.y && y <= s.y + s.h) { hovered = seq; return true; }
-    const d = Math.abs(x - s.x);
-    if (s.alpha <= 0.4 && d < near) { near = d; hovered = seq; }
+  for (const [sequence, seen] of shown) {
+    if (seen.alpha > 0.4 && horizontal >= seen.left && horizontal <= seen.right && vertical >= seen.vertical && vertical <= seen.vertical + seen.height) { hovered = sequence; return true; }
+    const distance = Math.abs(horizontal - seen.horizontal);
+    if (seen.alpha <= 0.4 && distance < near) { near = distance; hovered = sequence; }
   }
   return hovered >= 0;
 }
 
 /** Draws the received caption rows. Why: renderFrame calls it for each frame. */
-export function drawCaptionMarks(v: DbfsView, ctx: CanvasRenderingContext2D, L: ScopeLayout, nowMs: number): void {
-  const rows = v.showCaptions ? captions.received : [];
+export function drawCaptionMarks(view: DbfsView, drawing: CanvasRenderingContext2D, layout: ScopeLayout, nowMilliseconds: number): void {
+  const rows = view.showCaptions ? captions.received : [];
   if (!rows.length) { if (shown.size) shown.clear(); return; }
-  const { dpr, padL, padT, plotW, plotH, maxX } = L;
-  const capSec = v.getActiveSpanSeconds();
-  const beta = v.beta || (v.timeMode === 'super_log' ? 60 : 15);
-  const logBetaDenom = v.logBetaDenominator || Math.log(1 + beta);
-  const warped = isWarpedMode(v.timeMode);
-  const step = Math.min(1, Math.max(0, nowMs - lastMs) / FADE_MS);
-  lastMs = nowMs;
-  const px = Math.round(Math.max(10, Math.min(15, plotH / dpr / 26)) * dpr);
-  const pitch = Math.round(px * 1.6) + 3 * dpr;
-  const lanes = Math.max(1, Math.min(LANES, Math.floor(plotH * 0.45 / pitch)));
-  const top = Math.round(padT + 22 * dpr); // Below the watermark flags.
+  const { pixelRatio, paddingLeft, paddingTop, plotWidth, plotHeight, rightEdge } = layout;
+  const spanSeconds = view.getActiveSpanSeconds();
+  const beta = view.beta || (view.timeMode === 'super_log' ? 60 : 15);
+  const logBetaDenominator = view.logBetaDenominator || Math.log(1 + beta);
+  const warped = isWarpedMode(view.timeMode);
+  const step = Math.min(1, Math.max(0, nowMilliseconds - lastMilliseconds) / FADE_MILLISECONDS);
+  lastMilliseconds = nowMilliseconds;
+  const fontPixels = Math.round(Math.max(10, Math.min(15, plotHeight / pixelRatio / 26)) * pixelRatio);
+  const pitch = Math.round(fontPixels * 1.6) + 3 * pixelRatio;
+  const lanes = Math.max(1, Math.min(LANES, Math.floor(plotHeight * 0.45 / pitch)));
+  const top = Math.round(paddingTop + 22 * pixelRatio); // Below the watermark flags.
   // A new time scale or size: each row may show again.
-  const now = `${v.timeMode}|${capSec}|${plotW}|${px}`;
+  const now = `${view.timeMode}|${spanSeconds}|${plotWidth}|${fontPixels}`;
   if (now !== scale) { scale = now; shown.clear(); }
 
-  const xOf = (at: number): number => {
-    const tau = Math.max(0, Math.min(1, (nowMs - captions.localMs(at)) / 1000 / capSec));
-    return padL + plotW * (1 - (!warped ? tau : tau <= 0.00001 ? 0 : Math.log(1 + beta * tau) / logBetaDenom));
+  const horizontalOf = (at: number): number => {
+    const fraction = Math.max(0, Math.min(1, (nowMilliseconds - captions.localMs(at)) / 1000 / spanSeconds));
+    return paddingLeft + plotWidth * (1 - (!warped ? fraction : fraction <= 0.00001 ? 0 : Math.log(1 + beta * fraction) / logBetaDenominator));
   };
   const edge = new Array<number>(lanes).fill(Infinity);
   const live = new Set<number>();
   const draw: [SeenRow, Shown, HTMLCanvasElement][] = [];
-  for (let i = rows.length - 1; i >= 0; i--) {
-    const r = rows[i]!;
-    if (nowMs - captions.localMs(r.at) > capSec * 1000) break; // Older ones are off the scope too.
-    const c = sprite(r, px, dpr);
-    if (!c) continue;
-    live.add(r.seq);
-    const x = Math.round(xOf(r.at));
-    const lane = r.seq % lanes;
+  for (let index = rows.length - 1; index >= 0; index--) {
+    const row = rows[index]!;
+    if (nowMilliseconds - captions.localMs(row.at) > spanSeconds * 1000) break; // Older ones are off the scope too.
+    const canvas = sprite(row, fontPixels, pixelRatio);
+    if (!canvas) continue;
+    live.add(row.seq);
+    const horizontal = Math.round(horizontalOf(row.at));
+    const lane = row.seq % lanes;
     // It begins at the moment it was said; near NOW it stays inside the plot until the trace carries it.
-    const left = Math.min(x, maxX - c.width);
-    let s = shown.get(r.seq);
-    if (!s) { s = { alpha: r.seenMs && nowMs - r.seenMs < 4000 ? 0 : 1, gone: false, x, left, right: 0, y: 0, h: 0 }; shown.set(r.seq, s); }
-    if (left + c.width + 6 * dpr > edge[lane]! || left < padL) s.gone = true;
-    else if (!s.gone) edge[lane] = left;
-    s.alpha = Math.max(0, Math.min(1, s.alpha + (s.gone ? -step : step)));
-    Object.assign(s, { x, left, right: left + c.width, y: top + lane * pitch, h: c.height });
-    draw.push([r, s, c]);
+    const left = Math.min(horizontal, rightEdge - canvas.width);
+    let seen = shown.get(row.seq);
+    if (!seen) { seen = { alpha: row.seenMs && nowMilliseconds - row.seenMs < 4000 ? 0 : 1, gone: false, horizontal, left, right: 0, vertical: 0, height: 0 }; shown.set(row.seq, seen); }
+    if (left + canvas.width + 6 * pixelRatio > edge[lane]! || left < paddingLeft) seen.gone = true;
+    else if (!seen.gone) edge[lane] = left;
+    seen.alpha = Math.max(0, Math.min(1, seen.alpha + (seen.gone ? -step : step)));
+    Object.assign(seen, { x: horizontal, left, right: left + canvas.width, y: top + lane * pitch, h: canvas.height });
+    draw.push([row, seen, canvas]);
   }
-  for (const k of shown.keys()) if (!live.has(k)) shown.delete(k);
+  for (const sequence of shown.keys()) if (!live.has(sequence)) shown.delete(sequence);
 
-  ctx.save();
+  drawing.save();
   // The thin lines first: the moment that each row was said.
-  ctx.strokeStyle = '#ffd84a';
-  ctx.lineWidth = dpr;
-  for (const [r, s] of draw) {
-    const hot = r.seq === hovered;
-    ctx.globalAlpha = hot ? 0.9 : 0.16 + 0.3 * s.alpha;
-    ctx.beginPath();
-    ctx.moveTo(s.x + 0.5, s.y);
-    ctx.lineTo(s.x + 0.5, hot || s.alpha > 0 ? padT + plotH : s.y + pitch);
-    ctx.stroke();
+  drawing.strokeStyle = '#ffd84a';
+  drawing.lineWidth = pixelRatio;
+  for (const [row, seen] of draw) {
+    const hot = row.seq === hovered;
+    drawing.globalAlpha = hot ? 0.9 : 0.16 + 0.3 * seen.alpha;
+    drawing.beginPath();
+    drawing.moveTo(seen.horizontal + 0.5, seen.vertical);
+    drawing.lineTo(seen.horizontal + 0.5, hot || seen.alpha > 0 ? paddingTop + plotHeight : seen.vertical + pitch);
+    drawing.stroke();
   }
-  for (const [r, s, c] of draw) {
-    if (r.seq === hovered || s.alpha <= 0) continue;
-    ctx.globalAlpha = s.alpha;
-    ctx.drawImage(c, s.left, s.y);
+  for (const [row, seen, canvas] of draw) {
+    if (row.seq === hovered || seen.alpha <= 0) continue;
+    drawing.globalAlpha = seen.alpha;
+    drawing.drawImage(canvas, seen.left, seen.vertical);
   }
   // The row below the pointer, over the others and inside the plot.
-  const hot = draw.find(([r]) => r.seq === hovered);
+  const hot = draw.find(([row]) => row.seq === hovered);
   if (hot) {
-    ctx.globalAlpha = 1;
-    ctx.drawImage(hot[2], Math.max(padL, hot[1].left), hot[1].y);
+    drawing.globalAlpha = 1;
+    drawing.drawImage(hot[2], Math.max(paddingLeft, hot[1].left), hot[1].vertical);
   }
-  ctx.restore();
+  drawing.restore();
 }

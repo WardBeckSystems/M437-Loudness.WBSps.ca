@@ -8,47 +8,47 @@
 import type { DbfsView } from '../dbfs-view';
 
 /** Connects the fade checkbox and the fade slider; 100 % turns the fade off. Why: the two controls set the same state. */
-function bindFade(v: DbfsView): void {
-  const chkEnableFade = document.getElementById('chkEnableFade') as HTMLInputElement | null;
-  const chkEnableFadeLabel = document.getElementById('chkEnableFadeLabel');
+function bindFade(view: DbfsView): void {
+  const fadeCheckbox = document.getElementById('chkEnableFade') as HTMLInputElement | null;
+  const fadeCheckboxLabel = document.getElementById('chkEnableFadeLabel');
   const hfFadeSlider = document.getElementById('hfFadeSlider') as HTMLInputElement | null;
-  const hfFadeVal = (document.getElementById('hfFadeVal') as HTMLElement | null);
+  const fadeValue = (document.getElementById('hfFadeVal') as HTMLElement | null);
 
   const updateFadeUI = () => {
-    const isFull = !v.enableFade || v.hfFadeDistance >= 100;
-    if (chkEnableFade) {
-      chkEnableFade.checked = v.enableFade;
+    const isFull = !view.enableFade || view.hfFadeDistance >= 100;
+    if (fadeCheckbox) {
+      fadeCheckbox.checked = view.enableFade;
     }
-    if (chkEnableFadeLabel) {
-      chkEnableFadeLabel.textContent = isFull ? 'Off (Full View)' : 'On (Fading)';
+    if (fadeCheckboxLabel) {
+      fadeCheckboxLabel.textContent = isFull ? 'Off (Full View)' : 'On (Fading)';
     }
-    if (hfFadeVal) {
-      hfFadeVal.textContent = isFull ? '100% (Full View)' : (v.hfFadeDistance + '%');
+    if (fadeValue) {
+      fadeValue.textContent = isFull ? '100% (Full View)' : (view.hfFadeDistance + '%');
     }
     if (hfFadeSlider) {
-      hfFadeSlider.value = String(v.hfFadeDistance);
+      hfFadeSlider.value = String(view.hfFadeDistance);
     }
   };
 
-  if (chkEnableFade) {
-    chkEnableFade.addEventListener('change', (e: any) => {
-      v.enableFade = e.target.checked;
-      if (!v.enableFade) {
-        v.hfFadeDistance = 100;
-      } else if (v.hfFadeDistance >= 100) {
-        v.hfFadeDistance = 50;
+  if (fadeCheckbox) {
+    fadeCheckbox.addEventListener('change', (domEvent: any) => {
+      view.enableFade = domEvent.target.checked;
+      if (!view.enableFade) {
+        view.hfFadeDistance = 100;
+      } else if (view.hfFadeDistance >= 100) {
+        view.hfFadeDistance = 50;
       }
       updateFadeUI();
     });
   }
 
   if (hfFadeSlider) {
-    hfFadeSlider.addEventListener('input', (e: any) => {
-      v.hfFadeDistance = parseFloat(e.target.value);
-      if (v.hfFadeDistance >= 100) {
-        v.enableFade = false;
+    hfFadeSlider.addEventListener('input', (domEvent: any) => {
+      view.hfFadeDistance = parseFloat(domEvent.target.value);
+      if (view.hfFadeDistance >= 100) {
+        view.enableFade = false;
       } else {
-        v.enableFade = true;
+        view.enableFade = true;
       }
       updateFadeUI();
     });
@@ -56,70 +56,70 @@ function bindFade(v: DbfsView): void {
   updateFadeUI();
 }
 
-/** Connects each display option. Why: initCanvas calls it once. */
-export function bindDisplayOptions(v: DbfsView): void {
-  bindFade(v);
+/** Connects each display option. Why: initialiseCanvas calls it once. */
+export function bindDisplayOptions(view: DbfsView): void {
+  bindFade(view);
 
-  const chk0DbfsLine = document.getElementById('chk0DbfsLine') as HTMLInputElement | null;
-  if (chk0DbfsLine) {
-    chk0DbfsLine.checked = v.show0DbfsLine;
-    chk0DbfsLine.addEventListener('change', (e: any) => {
-      v.show0DbfsLine = e.target.checked;
-      localStorage.setItem('xtm_scope_show_0dbfs', String(v.show0DbfsLine));
-      v.graphDirty = true;
+  const zeroDbfsLineCheckbox = document.getElementById('chk0DbfsLine') as HTMLInputElement | null;
+  if (zeroDbfsLineCheckbox) {
+    zeroDbfsLineCheckbox.checked = view.show0DbfsLine;
+    zeroDbfsLineCheckbox.addEventListener('change', (domEvent: any) => {
+      view.show0DbfsLine = domEvent.target.checked;
+      localStorage.setItem('xtm_scope_show_0dbfs', String(view.show0DbfsLine));
+      view.graphDirty = true;
     });
   }
 
-  const chkCaptions = document.getElementById('chkCaptions') as HTMLInputElement | null;
-  if (chkCaptions) {
-    chkCaptions.checked = v.showCaptions;
-    chkCaptions.addEventListener('change', () => {
-      v.showCaptions = chkCaptions.checked;
-      localStorage.setItem('xtm_scope_show_captions', String(v.showCaptions));
+  const captionsCheckbox = document.getElementById('chkCaptions') as HTMLInputElement | null;
+  if (captionsCheckbox) {
+    captionsCheckbox.checked = view.showCaptions;
+    captionsCheckbox.addEventListener('change', () => {
+      view.showCaptions = captionsCheckbox.checked;
+      localStorage.setItem('xtm_scope_show_captions', String(view.showCaptions));
     });
   }
 
-  const chkHoverTelemetry = document.getElementById('chkHoverTelemetry') as HTMLInputElement | null;
-  if (chkHoverTelemetry) {
-    chkHoverTelemetry.checked = v.showHoverTelemetry;
-    chkHoverTelemetry.addEventListener('change', (e: any) => {
-      v.showHoverTelemetry = e.target.checked;
-      if (v.isDocked) {
-        if (v.hudElement) v.hudElement.style.display = v.showHoverTelemetry ? 'flex' : 'none';
+  const hoverTelemetryCheckbox = document.getElementById('chkHoverTelemetry') as HTMLInputElement | null;
+  if (hoverTelemetryCheckbox) {
+    hoverTelemetryCheckbox.checked = view.showHoverTelemetry;
+    hoverTelemetryCheckbox.addEventListener('change', (domEvent: any) => {
+      view.showHoverTelemetry = domEvent.target.checked;
+      if (view.isDocked) {
+        if (view.hudElement) view.hudElement.style.display = view.showHoverTelemetry ? 'flex' : 'none';
       } else {
-        if (v.hudElement) v.hudElement.style.display = v.showHoverTelemetry ? '' : 'none';
+        if (view.hudElement) view.hudElement.style.display = view.showHoverTelemetry ? '' : 'none';
       }
     });
   }
 
-  const chkDockHud = document.getElementById('chkDockHud') as HTMLInputElement | null;
-  if (chkDockHud) {
-    chkDockHud.checked = v.isDocked;
-    chkDockHud.addEventListener('change', (e: any) => {
-      v.setDocked(e.target.checked);
+  const dockHudCheckbox = document.getElementById('chkDockHud') as HTMLInputElement | null;
+  if (dockHudCheckbox) {
+    dockHudCheckbox.checked = view.isDocked;
+    dockHudCheckbox.addEventListener('change', (domEvent: any) => {
+      view.setDocked(domEvent.target.checked);
     });
   }
 
-  if (v.dockButton) {
-    v.dockButton.addEventListener('click', (e: any) => {
-      e.stopPropagation();
-      v.setDocked(!v.isDocked);
+  if (view.dockButton) {
+    view.dockButton.addEventListener('click', (domEvent: any) => {
+      domEvent.stopPropagation();
+      view.setDocked(!view.isDocked);
     });
   }
 
-  const chkCursorTrace = document.getElementById('chkCursorTrace') as HTMLInputElement | null;
-  if (chkCursorTrace) {
-    chkCursorTrace.checked = v.showCursorTrace;
-    chkCursorTrace.addEventListener('change', (e: any) => {
-      v.showCursorTrace = e.target.checked;
+  const cursorTraceCheckbox = document.getElementById('chkCursorTrace') as HTMLInputElement | null;
+  if (cursorTraceCheckbox) {
+    cursorTraceCheckbox.checked = view.showCursorTrace;
+    cursorTraceCheckbox.addEventListener('change', (domEvent: any) => {
+      view.showCursorTrace = domEvent.target.checked;
     });
   }
 
-  const chkPhasePlot = document.getElementById('chkPhasePlot') as HTMLInputElement | null;
-  if (chkPhasePlot) {
-    chkPhasePlot.checked = v.plotPhase;
-    chkPhasePlot.addEventListener('change', (e: any) => {
-      v.plotPhase = e.target.checked;
+  const phasePlotCheckbox = document.getElementById('chkPhasePlot') as HTMLInputElement | null;
+  if (phasePlotCheckbox) {
+    phasePlotCheckbox.checked = view.plotPhase;
+    phasePlotCheckbox.addEventListener('change', (domEvent: any) => {
+      view.plotPhase = domEvent.target.checked;
     });
   }
 }

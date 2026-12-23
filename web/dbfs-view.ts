@@ -14,12 +14,12 @@ import type { MeterFrameTelemetry, TimeScaleMode } from '../../src/types/telemet
 import type { XtmModel } from '../../src/models/xtm-model';
 import type { VisibleNtpDot, NtpReceipt } from '../../src/time/ntp-types';
 import { sliderToSeconds, secondsToSlider, formatDuration } from './dbfs/capture-steps';
-import { allocHistories, resizeBuffer, clearHistory, pushSample } from './dbfs/history';
-import { PYR_LEVELS, pyrSources, pyrReset, pyrPush, rawAt, blockAt, levelAt, pyrSample } from './dbfs/pyramid';
+import { allocateHistories, resizeBuffer, clearHistory, pushSample } from './dbfs/history';
+import { PYRAMID_LEVELS, pyramidSources, pyramidReset, pyramidPush, rawAt, blockAt, levelAt, pyramidSample } from './dbfs/pyramid';
 import { loadSavedScopeOptions } from './dbfs/saved-options';
 import { createDarkPalette } from './dbfs/palette-dark';
 import { PAL_MC } from './dbfs/palette-mccurdy';
-import { initCanvas } from './dbfs/init-canvas';
+import { initialiseCanvas } from './dbfs/init-canvas';
 import { setDocked, setBeta, setTimeMode, setCaptureLength, handleResize } from './dbfs/view-settings';
 import { renderFrame } from './dbfs/render';
 import { moveVane } from '../../src/modules/insert-rack';
@@ -68,7 +68,7 @@ export class DbfsView {
   // The anti-shimmer peak pyramid (see dbfs/pyramid.ts). For each history array, level l holds the maximum of fixed
   // blocks of 2^l samples. The blocks start at the absolute sample index, so they do not move when the graph scrolls.
   /** The number of pyramid levels (blocks of maximum 16384 samples). */
-  static readonly PYRAMID_LEVELS = PYR_LEVELS;
+  static readonly PYRAMID_LEVELS = PYRAMID_LEVELS;
   /** The number of samples written since the last clear. */
   absoluteCount: number = 0;
   pyramid: Map<Float32Array, { maximum: Float32Array[]; sum: Float32Array[] }> = new Map();
@@ -110,13 +110,13 @@ export class DbfsView {
   zoomFeedbackTime: number = 0;
   zoomFeedbackText: string = '';
 
-  showChA: boolean;
-  showChB: boolean;
+  showLeftChannel: boolean;
+  showRightChannel: boolean;
   showSum: boolean;
-  showDiff: boolean;
+  showDifference: boolean;
   showLufs: boolean;
-  showLufsS: boolean;
-  showLufsI: boolean;
+  showLufsShortTerm: boolean;
+  showLufsIntegrated: boolean;
   show0DbfsLine: boolean;
   /** The closed captions (ANC (ancillary data)) over the trace. */
   showCaptions: boolean;
@@ -212,7 +212,7 @@ export class DbfsView {
 
     // The ring buffer holds 5 minutes. Older samples are overwritten.
     this.bufferSize = Math.round(this.maximumCaptureSeconds * this.captureSpeed);
-    allocHistories(this, this.bufferSize);
+    allocateHistories(this, this.bufferSize);
     this.envelopeLeft = -60;
     this.envelopeRight = -60;
     this.envelopeSum = -60;
@@ -231,13 +231,13 @@ export class DbfsView {
 
     // The options (requirements 5, 6, 8, 14, 18): the saved trace and display flags.
     const saved = loadSavedScopeOptions();
-    this.showChA = saved.showChA;
-    this.showChB = saved.showChB;
+    this.showLeftChannel = saved.showLeftChannel;
+    this.showRightChannel = saved.showRightChannel;
     this.showSum = saved.showSum;
-    this.showDiff = saved.showDiff;
+    this.showDifference = saved.showDifference;
     this.showLufs = saved.showLufs;
-    this.showLufsS = saved.showLufsS;
-    this.showLufsI = saved.showLufsI;
+    this.showLufsShortTerm = saved.showLufsShortTerm;
+    this.showLufsIntegrated = saved.showLufsIntegrated;
     this.show0DbfsLine = saved.show0DbfsLine;
     this.showCaptions = saved.showCaptions;
     this.enableFade = false;         // The waveform fade (off by default: the full view).
@@ -276,21 +276,21 @@ export class DbfsView {
   resizeBuffer(newSize: number): void { resizeBuffer(this, newSize); }
 
   // The anti-shimmer pyramid (a mip-mapped history): see dbfs/pyramid.ts.
-  private pyramidSources(): Float32Array[] { return pyrSources(this); }
-  private pyramidReset(): void { pyrReset(this); }
-  private pyramidPush(): void { pyrPush(this); }
+  private pyramidSources(): Float32Array[] { return pyramidSources(this); }
+  private pyramidReset(): void { pyramidReset(this); }
+  private pyramidPush(): void { pyramidPush(this); }
   private rawAt(history: Float32Array, absoluteIndex: number): number { return rawAt(this, history, absoluteIndex); }
   private blockAt(history: Float32Array, level: number, block: number, useMean: boolean): number { return blockAt(this, history, level, block, useMean); }
   private levelAt(history: Float32Array, level: number, absoluteIndex: number, useMean: boolean): number { return levelAt(this, history, level, absoluteIndex, useMean); }
   private pyramidSample(history: Float32Array, absoluteIndex: number, samplesPerPixel: number, position: number, meanOnly = false): number {
-    return pyrSample(this, history, absoluteIndex, samplesPerPixel, position, meanOnly);
+    return pyramidSample(this, history, absoluteIndex, samplesPerPixel, position, meanOnly);
   }
 
   /** Empties the history (history.ts). Why: CLEAR calls it. */
   clear(): void { clearHistory(this); }
 
   /** Builds the DOM (init-canvas.ts). Why: the constructor calls it. */
-  initializeCanvas(): void { initCanvas(this); }
+  initializeCanvas(): void { initialiseCanvas(this); }
 
   /** See view-settings.ts. Why: the controls and the configuration call the setters through the view. */
   setDocked(docked: boolean): void { setDocked(this, docked); }

@@ -6,69 +6,69 @@
  */
 import type { DbfsView } from '../dbfs-view';
 import type { ScopeLayout } from './layout';
-import { timeModeSpec, isWarpedMode, formatTimeOfDay } from './time-modes';
-import { TIME_LABEL_PX, TIME_LABEL_GAP_PX } from './time-axis-band';
+import { timeModeDescription, isWarpedMode, formatTimeOfDay } from './time-modes';
+import { TIME_LABEL_PIXELS, TIME_LABEL_GAP_PIXELS } from './time-axis-band';
 
 /** Draws the time axis of the current time scale. Why: drawGraph draws it under the traces. */
-export function drawTimeAxis(v: DbfsView, ctx: CanvasRenderingContext2D, L: ScopeLayout, capSec: number, beta: number, logBetaDenom: number): void {
-  const { dpr, padL, padT, plotW, plotH } = L;
-  ctx.font = `${Math.round(TIME_LABEL_PX * dpr)}px ui-monospace, "SF Mono", monospace`;
-  ctx.textAlign = 'right';
-  ctx.textBaseline = 'middle';
+export function drawTimeAxis(view: DbfsView, drawing: CanvasRenderingContext2D, layout: ScopeLayout, spanSeconds: number, beta: number, logBetaDenominator: number): void {
+  const { pixelRatio, paddingLeft, paddingTop, plotWidth, plotHeight } = layout;
+  drawing.font = `${Math.round(TIME_LABEL_PIXELS * pixelRatio)}px ui-monospace, "SF Mono", monospace`;
+  drawing.textAlign = 'right';
+  drawing.textBaseline = 'middle';
 
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'top';
-  ctx.fillStyle = v.PAL.textMuted;
-  ctx.strokeStyle = v.PAL.gridTime;
-  ctx.lineWidth = 1 * dpr;
+  drawing.textAlign = 'center';
+  drawing.textBaseline = 'top';
+  drawing.fillStyle = view.PAL.textMuted;
+  drawing.strokeStyle = view.PAL.gridTime;
+  drawing.lineWidth = 1 * pixelRatio;
 
   // Requirement 56: the log scale also shows the time of day, not "- minutes".
-  const spec = timeModeSpec(v.timeMode);
-  const timeSteps = spec.steps(capSec, formatTimeOfDay);
-  const warped = isWarpedMode(v.timeMode);
+  const timeMode = timeModeDescription(view.timeMode);
+  const timeSteps = timeMode.steps(spanSeconds, formatTimeOfDay);
+  const warped = isWarpedMode(view.timeMode);
 
-  timeSteps.forEach(ts => {
-    let x;
+  timeSteps.forEach(step => {
+    let horizontal;
     if (!warped) {
-      x = Math.round(padL + plotW * (1 - ts.sec / capSec));
+      horizontal = Math.round(paddingLeft + plotWidth * (1 - step.seconds / spanSeconds));
     } else {
-      const tau = ts.sec / capSec;
-      const u = ts.sec === 0 ? 0 : Math.log(1 + beta * tau) / logBetaDenom;
-      x = Math.round(padL + plotW * (1 - u));
+      const fraction = step.seconds / spanSeconds;
+      const warped = step.seconds === 0 ? 0 : Math.log(1 + beta * fraction) / logBetaDenominator;
+      horizontal = Math.round(paddingLeft + plotWidth * (1 - warped));
     }
 
     // Vertical grid lines: only in the linear mode. The log and super_log modes have none.
-    if (spec.verticalGrid) {
-      ctx.beginPath();
-      ctx.moveTo(x, padT);
-      ctx.lineTo(x, padT + plotH);
-      ctx.stroke();
+    if (timeMode.verticalGrid) {
+      drawing.beginPath();
+      drawing.moveTo(horizontal, paddingTop);
+      drawing.lineTo(horizontal, paddingTop + plotHeight);
+      drawing.stroke();
     }
 
     // The tick and the time label on the lower axis.
-    ctx.beginPath();
-    ctx.moveTo(x, padT + plotH);
-    ctx.lineTo(x, padT + plotH + 4 * dpr);
-    ctx.stroke();
+    drawing.beginPath();
+    drawing.moveTo(horizontal, paddingTop + plotHeight);
+    drawing.lineTo(horizontal, paddingTop + plotHeight + 4 * pixelRatio);
+    drawing.stroke();
 
     // At ts.sec === 0 (NOW on the timeline), the #btnTimelineNowTime badge shows at this tick.
     // Thus the canvas draws no label there.
-    if (ts.sec === 0) {
+    if (step.seconds === 0) {
       return;
     }
 
-    ctx.fillText(ts.label, x, padT + plotH + TIME_LABEL_GAP_PX * dpr);
+    drawing.fillText(step.label, horizontal, paddingTop + plotHeight + TIME_LABEL_GAP_PIXELS * pixelRatio);
   });
 }
 
 /**
  * Gives a key of what drawTimeAxis would draw now: the mode, the span and each label.
  *
- * Why: the GPU path draws the axis on a cached layer (gl-traces.ts glUnder) only when the key changes.
+ * Why: the GPU (Graphics Processing Unit) path draws the axis on a cached layer (gl-traces.ts glUnder) only when the key changes.
  */
-export function timeAxisKey(v: DbfsView, capSec: number, beta: number, logBetaDenom: number): string {
-  const steps = timeModeSpec(v.timeMode).steps(capSec, formatTimeOfDay);
-  let k = `${v.timeMode}|${capSec}|${beta}|${logBetaDenom}`;
-  for (const ts of steps) k += `|${ts.sec}:${ts.label}`;
-  return k;
+export function timeAxisKey(view: DbfsView, spanSeconds: number, beta: number, logBetaDenominator: number): string {
+  const steps = timeModeDescription(view.timeMode).steps(spanSeconds, formatTimeOfDay);
+  let key = `${view.timeMode}|${spanSeconds}|${beta}|${logBetaDenominator}`;
+  for (const step of steps) key += `|${step.seconds}:${step.label}`;
+  return key;
 }

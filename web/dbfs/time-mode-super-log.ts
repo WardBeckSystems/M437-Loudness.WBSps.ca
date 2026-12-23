@@ -4,18 +4,18 @@
  *
  * Why: one time scale in each file, so that a new scale is a new file. Used by: time-modes.ts.
  */
-import type { TimeModeSpec } from './time-mode-spec';
+import type { TimeModeDescription } from './time-mode-spec';
 
-/** The SUPER TRANSIENT LOG time scale: 6 ticks, no vertical grid lines. Why: timeModeSpec gives it for 'super_log'. */
-export const TIME_MODE_SUPER_LOG: TimeModeSpec = {
+/** The SUPER TRANSIENT LOG time scale: 6 ticks, no vertical grid lines. Why: timeModeDescription gives it for 'super_log'. */
+export const TIME_MODE_SUPER_LOG: TimeModeDescription = {
   label: 'SUPER TRANSIENT LOG',
   verticalGrid: false,
-  steps: (capSec, formatTimeOfDay) => [
-    { sec: capSec,        label: formatTimeOfDay(capSec) },
-    { sec: capSec * 0.4,  label: formatTimeOfDay(capSec * 0.4) },
-    { sec: capSec * 0.15, label: formatTimeOfDay(capSec * 0.15) },
-    { sec: capSec * 0.04, label: formatTimeOfDay(capSec * 0.04) },
-    { sec: capSec * 0.01, label: formatTimeOfDay(capSec * 0.01) },
-    { sec: 0.0,           label: formatTimeOfDay(0) }
+  steps: (spanSeconds, formatTimeOfDay) => [
+    { seconds: spanSeconds,        label: formatTimeOfDay(spanSeconds) },
+    { seconds: spanSeconds * 0.4,  label: formatTimeOfDay(spanSeconds * 0.4) },
+    { seconds: spanSeconds * 0.15, label: formatTimeOfDay(spanSeconds * 0.15) },
+    { seconds: spanSeconds * 0.04, label: formatTimeOfDay(spanSeconds * 0.04) },
+    { seconds: spanSeconds * 0.01, label: formatTimeOfDay(spanSeconds * 0.01) },
+    { seconds: 0.0,           label: formatTimeOfDay(0) }
   ]
 };

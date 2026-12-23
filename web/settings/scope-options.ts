@@ -6,7 +6,7 @@
  * Used by: the XTM src/app.ts.
  */
 
-import { type AppContext, saveAppConfig } from '../../../src/app/app-context';
+import { type AppContext, saveApplicationConfiguration } from '../../../src/app/app-context';
 
 /** Connects the scope's CLEAR, the log-warp select and the time-scale select to the dBFS view. Why: app.ts calls it once at start. */
 export function initScopeOptions(ctx: AppContext): void {
@@ -34,7 +34,7 @@ export function initScopeOptions(ctx: AppContext): void {
     });
     dbfsView.onTimeModeChange = (mode) => {
       selectTimeScale.value = mode;
-      saveAppConfig(ctx);
+      saveApplicationConfiguration(ctx);
     };
   }
 }

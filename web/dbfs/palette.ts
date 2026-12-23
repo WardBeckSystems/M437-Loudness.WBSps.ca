@@ -13,14 +13,14 @@ import { PAL_MXL } from './palette-mxl';
 import { PAL_WIREFRAME } from './palette-wireframe';
 
 /**
- * Sets v.PAL for the page's theme and gives true for a light background.
+ * Sets view.PAL for the page's theme and gives true for a light background.
  *
- * Ward-Beck.ca = M600 cream aluminium, McCurdy = cream paper, McCurdy.ca = studio blue, MXL = the blue of its meters,
+ * Ward-Beck.ca = M600 cream aluminium, McCurdy = cream paper, McCurdy.ca = studio blue, MXL (Media eXchange Layer) = the blue of its meters,
  * British Ward Beck = the navy of its modules.
  * Why: the scope must look like part of the theme. The caller uses the light flag for the text colours.
  */
-export function applyThemePalette(v: DbfsView): boolean {
-  if (!v.PAL_DARK) v.PAL_DARK = { ...v.PAL };
+export function applyThemePalette(view: DbfsView): boolean {
+  if (!view.PAL_DARK) view.PAL_DARK = { ...view.PAL };
 
   const isWbsCa = document.body.classList.contains('theme-wbs-ca');
   const isMcLight = document.body.classList.contains('theme-mccurdy');
@@ -28,25 +28,25 @@ export function applyThemePalette(v: DbfsView): boolean {
 
   if (document.body.classList.contains('theme-wireframe')) {
     // first: the wireframe look keeps the Ward-Beck.ca class beside its own
-    v.PAL = { ...v.PAL_DARK, ...PAL_WIREFRAME };
+    view.PAL = { ...view.PAL_DARK, ...PAL_WIREFRAME };
     return false; // White on black.
   } else if (isWbsCa) {
-    v.PAL = { ...v.PAL_DARK, ...PAL_WBS_CA };
+    view.PAL = { ...view.PAL_DARK, ...PAL_WBS_CA };
     return true; // A light cream and champagne background.
   } else if (isMcLight) {
-    v.PAL = { ...v.PAL_DARK, ...PAL_MC };
+    view.PAL = { ...view.PAL_DARK, ...PAL_MC };
     return true; // Light cream paper.
   } else if (document.body.classList.contains('theme-mxl')) {
-    v.PAL = { ...v.PAL_DARK, ...PAL_MXL };
+    view.PAL = { ...view.PAL_DARK, ...PAL_MXL };
     return false; // The blue of the MXL meters.
   } else if (document.body.classList.contains('theme-wbs-uk')) {
-    v.PAL = { ...v.PAL_DARK, ...PAL_WBS_UK };
+    view.PAL = { ...view.PAL_DARK, ...PAL_WBS_UK };
     return false; // The navy slate of the British modules.
   } else if (isMcDark) {
-    v.PAL = { ...v.PAL_DARK, ...PAL_MC_DARK };
+    view.PAL = { ...view.PAL_DARK, ...PAL_MC_DARK };
     return false; // A studio blue background.
   } else {
-    v.PAL = v.PAL_DARK;
+    view.PAL = view.PAL_DARK;
     return false; // A dark mastering background.
   }
 }

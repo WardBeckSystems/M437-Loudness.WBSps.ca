@@ -13,12 +13,12 @@ import { fileURLToPath } from 'node:url';
 const dbfs = join(dirname(fileURLToPath(import.meta.url)), '..', 'web', 'dbfs');
 const { GRID_LEVELS, LIME_DECIBELS } = await import(join(dbfs, 'grid-levels.ts'));
 const bad = [];
-const lime = GRID_LEVELS.find((level) => level.db === LIME_DECIBELS);
+const lime = GRID_LEVELS.find((level) => level.decibels === LIME_DECIBELS);
 if (!lime) bad.push(`LIME_DECIBELS ${LIME_DECIBELS} is not a grid level`);
 else if (!lime.bold) bad.push('the lime level is not bold');
 const layout = readFileSync(join(dbfs, 'layout.ts'), 'utf8');
 if (!/limeVertical\s*=\s*Math\.round\(decibelsToVertical\(LIME_DECIBELS\)\)/.test(layout)) bad.push('layout.ts limeVertical does not use LIME_DECIBELS');
 const lines = readFileSync(join(dbfs, 'reference-lines.ts'), 'utf8');
-if (!/isLimeLine\s*=\s*\(g\.db === LIME_DECIBELS\)/.test(lines)) bad.push('reference-lines.ts isLimeLine does not use LIME_DECIBELS');
+if (!/isLimeLine\s*=\s*\(level\.decibels === LIME_DECIBELS\)/.test(lines)) bad.push('reference-lines.ts isLimeLine does not use LIME_DECIBELS');
 if (bad.length) { console.error(`FAILED: ${bad.join('; ')}`); process.exit(1); }
 console.log(`lime line: ${LIME_DECIBELS} dBFS, glow and hover agree`);

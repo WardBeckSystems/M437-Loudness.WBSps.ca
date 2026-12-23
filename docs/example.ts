@@ -1,7 +1,7 @@
 // The loudness of 1 s of a 1 kHz tone at -18 dBFS on the left and right channels: -18 LUFS (Loudness Units relative to Full Scale).
 // The functions take the engine as a plain object, so they run with no page and no audio card.
-import { computeLoudnessWeightingCoefficients, shelfFilterStep, highPassFilterStep } from '../web/dsp/k-weighting';
-import { toLufs } from '../web/dsp/loudness';
+import { computeLoudnessWeightingCoefficients, shelfFilterStep, highPassFilterStep } from '../web/dsp/k-weighting.ts';
+import { toLufs } from '../web/dsp/loudness.ts';
 
 const sampleRate = 48000, engine: any = {};
 computeLoudnessWeightingCoefficients(engine, sampleRate);

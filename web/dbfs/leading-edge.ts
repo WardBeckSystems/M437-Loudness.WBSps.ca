@@ -4,7 +4,7 @@
  *
  * Why: they change in each frame, so they are not on the graph layer. Used by: render.ts.
  */
-import { wireframeInk } from './palette-wireframe';
+import { wireframeInk } from './palette-wireframe.ts';
 import type { DbfsView } from '../dbfs-view';
 import type { ScopeLayout } from './layout';
 

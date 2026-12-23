@@ -4,7 +4,7 @@
  *
  * Why: the markers are a live overlay, drawn on top of the graph in each frame. Used by: render.ts.
  */
-import { wireframeInk } from './palette-wireframe';
+import { wireframeInk } from './palette-wireframe.ts';
 import type { DbfsView } from '../dbfs-view';
 import type { ScopeLayout } from './layout';
 import { isWarpedMode } from './time-modes';

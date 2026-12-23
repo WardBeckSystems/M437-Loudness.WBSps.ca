@@ -10,6 +10,7 @@ import { PAL_WBS_CA } from './palette-wbs-ca';
 import { PAL_WBS_UK } from './palette-wbs-uk';
 import { PAL_MC_DARK } from './palette-mccurdy-dark';
 import { PAL_MXL } from './palette-mxl';
+import { PAL_WIREFRAME } from './palette-wireframe';
 
 /**
  * Sets v.PAL for the page's theme and gives true for a light background.
@@ -25,7 +26,11 @@ export function applyThemePalette(v: DbfsView): boolean {
   const isMcLight = document.body.classList.contains('theme-mccurdy');
   const isMcDark = document.body.classList.contains('theme-mccurdy-dark');
 
-  if (isWbsCa) {
+  if (document.body.classList.contains('theme-wireframe')) {
+    // first: the wireframe look keeps the Ward-Beck.ca class beside its own
+    v.PAL = { ...v.PAL_DARK, ...PAL_WIREFRAME };
+    return false; // White on black.
+  } else if (isWbsCa) {
     v.PAL = { ...v.PAL_DARK, ...PAL_WBS_CA };
     return true; // A light cream and champagne background.
   } else if (isMcLight) {

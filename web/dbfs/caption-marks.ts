@@ -122,7 +122,7 @@ export function drawCaptionMarks(view: DbfsView, drawing: CanvasRenderingContext
     if (left + canvas.width + 6 * pixelRatio > edge[lane]! || left < paddingLeft) seen.gone = true;
     else if (!seen.gone) edge[lane] = left;
     seen.alpha = Math.max(0, Math.min(1, seen.alpha + (seen.gone ? -step : step)));
-    Object.assign(seen, { x: horizontal, left, right: left + canvas.width, y: top + lane * pitch, h: canvas.height });
+    Object.assign(seen, { horizontal, left, right: left + canvas.width, vertical: top + lane * pitch, height: canvas.height } satisfies Partial<Shown>);
     draw.push([row, seen, canvas]);
   }
   for (const sequence of shown.keys()) if (!live.has(sequence)) shown.delete(sequence);

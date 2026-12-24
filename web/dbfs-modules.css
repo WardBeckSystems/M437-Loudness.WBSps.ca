@@ -31,7 +31,7 @@
 #dbfsStage .dbfs-vu-mod .ir-vu { --vu-h: calc(100cqw * 1.4417); --vu-room: calc(50cqh - var(--vu-h) / 2);
   margin-top: clamp(min(0px, -1 * var(--vu-room)), var(--vu-zero-y, 50cqh) + var(--vu-h) * 0.1 - 50cqh, max(0px, var(--vu-room) - 20px)); }
 /* LEFT and RIGHT under their VUs */
-#dbfsStage .dbfs-vu-mod .ir-vu::after { position: absolute; top: calc(100% + 6px); left: 0; right: 0; text-align: center; font: 800 0.7rem/1 'Helvetica Neue', Helvetica, Arial, sans-serif; color: var(--wbs-ink, #e6eaee); }
+#dbfsStage .dbfs-vu-mod .ir-vu::after { position: absolute; top: calc(100% + 6px); left: 0; right: 0; text-align: center; font: 800 1.25rem/1 'Helvetica Neue', Helvetica, Arial, sans-serif; color: var(--wbs-ink, #e6eaee); }
 #dbfsStage .dbfs-vu-mod .ir-vu[data-ir-vu="vu_l"]::after { content: 'L'; }
 #dbfsStage .dbfs-vu-mod .ir-vu[data-ir-vu="vu_r"]::after { content: 'R'; }
 /* the aluminium back on the loudness modules (user, 2026-12-06: "it is missing the aluminium", after "no metal on the

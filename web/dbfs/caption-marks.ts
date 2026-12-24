@@ -32,6 +32,33 @@ const sprites = new Map<string, HTMLCanvasElement>();
 let hovered = -1;
 let lastMilliseconds = 0;
 let scale = '';
+/** True while the captions stand under the loudness line (loud), false while they stand over it (quiet). */
+let under = true;
+
+/**
+ * Gives the zone of the captions, clear of the loudness line: under it when the sound is loud, else over it (user,
+ * 2026-12-23: "the text should be either abive or below the line clearning out", "so in this cae the very loud").
+ * Why the percentiles: a short dip or peak does not move every caption; 3 decibels between the two sides, so it does not flip.
+ */
+function zone(view: DbfsView, layout: ScopeLayout, spanSeconds: number, pitch: number): { top: number; lanes: number } {
+  const { pixelRatio, paddingTop, plotHeight, decibelsToVertical } = layout;
+  const samples = Math.min(view.count, Math.round(spanSeconds * view.captureSpeed));
+  const levels: number[] = [];
+  for (let age = 1; age <= samples; age += Math.max(1, Math.floor(samples / 300))) {
+    const level = view.historyLufsMomentary[(view.head - age + layout.bufferLength) % layout.bufferLength]!;
+    if (level > -60) levels.push(level);
+  }
+  levels.sort((first, second) => first - second);
+  const at = (part: number): number => levels[Math.floor((levels.length - 1) * part)] ?? -60;
+  if (levels.length) under = at(0.5) > (under ? -33 : -30);
+  else under = false;
+  const gap = 8 * pixelRatio;
+  const ceiling = Math.round(paddingTop + 22 * pixelRatio); // Below the watermark flags.
+  const floor = paddingTop + plotHeight - 3 * pixelRatio;
+  const room = under ? floor - decibelsToVertical(at(0.1)) - gap : decibelsToVertical(at(0.9)) - gap - ceiling;
+  const lanes = Math.max(1, Math.min(LANES, Math.floor(room / pitch)));
+  return { top: under ? Math.round(floor - lanes * pitch) : ceiling, lanes };
+}
 
 /** Gives the picture of a row: the time it was said, then its words, on a dark strip. */
 function sprite(row: SeenRow, fontPixels: number, pixelRatio: number): HTMLCanvasElement | null {
@@ -94,10 +121,9 @@ export function drawCaptionMarks(view: DbfsView, drawing: CanvasRenderingContext
   lastMilliseconds = nowMilliseconds;
   const fontPixels = Math.round(Math.max(10, Math.min(15, plotHeight / pixelRatio / 26)) * pixelRatio);
   const pitch = Math.round(fontPixels * 1.6) + 3 * pixelRatio;
-  const lanes = Math.max(1, Math.min(LANES, Math.floor(plotHeight * 0.45 / pitch)));
-  const top = Math.round(paddingTop + 22 * pixelRatio); // Below the watermark flags.
+  const { top, lanes } = zone(view, layout, spanSeconds, pitch);
   // A new time scale or size: each row may show again.
-  const now = `${view.timeMode}|${spanSeconds}|${plotWidth}|${fontPixels}`;
+  const now = `${view.timeMode}|${spanSeconds}|${plotWidth}|${fontPixels}|${lanes}|${under}`;
   if (now !== scale) { scale = now; shown.clear(); }
 
   const horizontalOf = (at: number): number => {
@@ -135,8 +161,9 @@ export function drawCaptionMarks(view: DbfsView, drawing: CanvasRenderingContext
     const hot = row.seq === hovered;
     drawing.globalAlpha = hot ? 0.9 : 0.16 + 0.3 * seen.alpha;
     drawing.beginPath();
-    drawing.moveTo(seen.horizontal + 0.5, seen.vertical);
-    drawing.lineTo(seen.horizontal + 0.5, hot || seen.alpha > 0 ? paddingTop + plotHeight : seen.vertical + pitch);
+    // The line stays on the captions' side of the loudness line; only the one below the pointer crosses the plot.
+    drawing.moveTo(seen.horizontal + 0.5, hot ? paddingTop : seen.vertical);
+    drawing.lineTo(seen.horizontal + 0.5, hot || under ? paddingTop + plotHeight : seen.vertical + pitch);
     drawing.stroke();
   }
   for (const [row, seen, canvas] of draw) {

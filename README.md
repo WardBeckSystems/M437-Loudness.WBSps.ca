@@ -212,14 +212,13 @@ Crate [`wbs-programme`](https://github.com/WardBeckSystems/M437-Loudness.WBSps.c
 | `drawNtpDots(view, drawing, layout, nowMilliseconds)` | [web/dbfs/ntp-dots.ts](web/dbfs/ntp-dots.ts) | Draws a maple leaf on the timeline at each time receipt, and records each leaf for the hit test. |
 | `class NtpReceiptCardController` | [web/dbfs/ntp-receipt-card.ts](web/dbfs/ntp-receipt-card.ts) | Controls the NTP receipt card on the scope (floating or pinned). |
 | `const ntpReceiptCard` | [web/dbfs/ntp-receipt-card.ts](web/dbfs/ntp-receipt-card.ts) | The one NTP receipt card of the scope. |
-| `const PAL_BLUEPRINT` | [web/dbfs/palette-blueprint.ts](web/dbfs/palette-blueprint.ts) | The scope palette of the BLUEPRINT look: white lines on the sheet's blue. |
 | `createDarkPalette()` | [web/dbfs/palette-dark.ts](web/dbfs/palette-dark.ts) | Gives a new copy of the dark palette. |
 | `const PAL_MC_DARK` | [web/dbfs/palette-mccurdy-dark.ts](web/dbfs/palette-mccurdy-dark.ts) | The McCurdy dark colours. |
 | `const PAL_MC` | [web/dbfs/palette-mccurdy.ts](web/dbfs/palette-mccurdy.ts) | The McCurdy light colours. |
 | `const PAL_MXL` | [web/dbfs/palette-mxl.ts](web/dbfs/palette-mxl.ts) | The MXL colours. |
 | `const PAL_WBS_CA` | [web/dbfs/palette-wbs-ca.ts](web/dbfs/palette-wbs-ca.ts) | The Ward-Beck.ca colours. |
 | `const PAL_WBS_UK` | [web/dbfs/palette-wbs-uk.ts](web/dbfs/palette-wbs-uk.ts) | The British Ward Beck colours. |
-| `const wireframeInk` | [web/dbfs/palette-wireframe.ts](web/dbfs/palette-wireframe.ts) | Gives `colour`, or in the line-drawing looks (wireframe, blueprint) the white (or grey) ink that replaces it. |
+| `const wireframeInk` | [web/dbfs/palette-wireframe.ts](web/dbfs/palette-wireframe.ts) | Gives `colour`, or in the line-drawing looks (wireframe) the white (or grey) ink that replaces it. |
 | `const PAL_WIREFRAME` | [web/dbfs/palette-wireframe.ts](web/dbfs/palette-wireframe.ts) | – |
 | `applyThemePalette(view)` | [web/dbfs/palette.ts](web/dbfs/palette.ts) | Sets view.PAL for the page's theme and gives true for a light background. |
 | `phaseBand(layout)` | [web/dbfs/phase-plot.ts](web/dbfs/phase-plot.ts) | The geometry of the phase band: its top and bottom y, and the change from degrees to y. |

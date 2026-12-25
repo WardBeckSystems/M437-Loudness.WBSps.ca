@@ -18,6 +18,7 @@ import type { DbfsView } from '../dbfs-view';
 import type { ScopeLayout } from './layout';
 import { isWarpedMode } from './time-modes';
 import { captions, type SeenRow } from '../../../src/app/captions-feed';
+import { markOn } from './mark-parts';
 
 /** The lanes of rows, and the time of a fade, in milliseconds. */
 const LANES = 5, FADE_MILLISECONDS = 900;
@@ -110,7 +111,7 @@ export function hoverCaption(horizontal: number | null, vertical: number): boole
 
 /** Draws the received caption rows. Why: renderFrame calls it for each frame. */
 export function drawCaptionMarks(view: DbfsView, drawing: CanvasRenderingContext2D, layout: ScopeLayout, nowMilliseconds: number): void {
-  const rows = view.showCaptions ? captions.received : [];
+  const rows = view.showCaptions && markOn('captions') ? captions.received : [];
   if (!rows.length) { if (shown.size) shown.clear(); return; }
   const { pixelRatio, paddingLeft, paddingTop, plotWidth, plotHeight, rightEdge } = layout;
   const spanSeconds = view.getActiveSpanSeconds();

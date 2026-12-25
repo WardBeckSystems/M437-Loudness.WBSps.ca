@@ -5,13 +5,14 @@
  *
  * - The label's parts: INPUT NAME (what the meters read), PROGRAMME (PROGRAMME or FULL MIX and its loudness), DIALNORM
  *   (`DN`), DOWNMIX (DMX (Digital Multiplex lighting control), a 5.1 flow's stereo downmix). With every part off the label goes.
- * - The marks: the dialnorm's dashed line, the PROGRAMME trace, the band where someone spoke.
+ * - The marks: the dialnorm's dashed line, the PROGRAMME trace, the band where someone spoke (speech, a measurement).
+ * - CC: the closed captions on the chart, apart from SPEECH.
  * - Kept in localStorage (xtm.loudness.marks, and .wireframe for that look: the parts turned off).
  *
  * Used by: template.ts (the rows), hud-toggles.ts (binds them), programme-marks.ts (asks and fills the values).
  */
 
-export type MarkPart = 'name' | 'reading' | 'dn' | 'dmx' | 'line' | 'trace' | 'speech';
+export type MarkPart = 'name' | 'reading' | 'dn' | 'dmx' | 'line' | 'trace' | 'speech' | 'captions';
 
 /** Each part: its key, its row's name, its tooltip. */
 export const MARK_PARTS: [MarkPart, string, string][] = [
@@ -22,6 +23,7 @@ export const MARK_PARTS: [MarkPart, string, string][] = [
   ['line', 'DN LINE:', 'The dashed line at −dialnorm: green agrees with PROGRAMME, red not, grey before a reading'],
   ['trace', 'PROG TRACE:', 'The PROGRAMME trace, its value each second'],
   ['speech', 'SPEECH:', 'The band along the foot where someone spoke'],
+  ['captions', 'CC:', 'The closed captions on the chart (also needs Closed Captions on in the menu)'],
 ];
 
 const KEY = 'xtm.loudness.marks';
@@ -53,7 +55,7 @@ export const markRowsHtml = (): string => `<div class="hud-divider"></div>
                     <input type="checkbox" class="hud-chk hud-chk-mark" id="hudChkMark_${key}">
                     <span class="hud-label-mark">${name}</span>
                   </label>
-                  <span class="hud-val-mark" id="hudMark_${key}">--</span>
+                  <span class="hud-val-mark" id="hudMark_${key}">${key === 'captions' ? '' : '--'}</span>
                 </div>`).join('')}
               </div>`;
 

@@ -10,7 +10,7 @@
 .dbfs-mods { position: absolute; inset: 0; display: flex; pointer-events: none; z-index: 2; }
 .dbfs-frame { position: relative; display: flex; flex-direction: column; justify-content: space-between; height: 100%; box-sizing: border-box;
   --wbs-trim-l: linear-gradient(90deg, #fff 0%, #d2d6da 45%, #9ca2a8 55%, #e4e7ea 100%);
-  background: var(--wbs-ext-trim, var(--wbs-trim-l)) left top / 2.5px 100% no-repeat, var(--wbs-ext-trim, var(--wbs-trim-l)) right top / 2.5px 100% no-repeat; }
+  background: var(--wbs-seam, linear-gradient(#000 0 0)) left top / var(--wbs-seam-width, 1px) 100% no-repeat, var(--wbs-ext-trim, var(--wbs-trim-l)) left top / 2.5px 100% no-repeat, var(--wbs-seam, linear-gradient(#000 0 0)) right top / var(--wbs-seam-width, 1px) 100% no-repeat, var(--wbs-ext-trim, var(--wbs-trim-l)) right top / 2.5px 100% no-repeat; }
 .dbfs-frame-scale { flex: none; width: var(--dbfs-padl, 60px); }
 .dbfs-frame-graph { flex: 1 1 auto; min-width: 0; }
 .dbfs-frame > .wbs-mod-top, .dbfs-frame > .dbfs-foot { height: 22px; padding: 0 9px; margin: 0 4px; background: var(--wbs-plate, #25292e); color: var(--wbs-ink, #e6eaee); }

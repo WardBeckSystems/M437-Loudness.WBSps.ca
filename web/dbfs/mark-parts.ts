@@ -6,7 +6,7 @@
  * - The label's parts: INPUT NAME (what the meters read), PROGRAMME (PROGRAMME or FULL MIX and its loudness), DIALNORM
  *   (`DN`), DOWNMIX (DMX (Digital Multiplex lighting control), a 5.1 flow's stereo downmix). With every part off the label goes.
  * - The marks: the dialnorm's dashed line, the PROGRAMME trace, the band where someone spoke.
- * - Kept in localStorage (xtm.loudness.marks: the parts turned off).
+ * - Kept in localStorage (xtm.loudness.marks, and .wireframe for that look: the parts turned off).
  *
  * Used by: template.ts (the rows), hud-toggles.ts (binds them), programme-marks.ts (asks and fills the values).
  */
@@ -25,11 +25,24 @@ export const MARK_PARTS: [MarkPart, string, string][] = [
 ];
 
 const KEY = 'xtm.loudness.marks';
-let off = new Set<MarkPart>();
-try { off = new Set(JSON.parse(localStorage.getItem(KEY) ?? '[]') as MarkPart[]); } catch { /* storage blocked */ }
+// The wireframe look keeps its own ticks and starts with every part off (user, 2026-12-25: "wireframe default does not
+// have these checked"); every other look shares one set and starts with every part on.
+const sets = new Map<string, Set<MarkPart>>();
+const storageKey = (): string => (document.body.classList.contains('theme-wireframe') ? `${KEY}.wireframe` : KEY);
+/** The parts turned off in the look that shows. */
+function off(): Set<MarkPart> {
+  const key = storageKey();
+  let parts = sets.get(key);
+  if (!parts) {
+    parts = new Set<MarkPart>(key === KEY ? [] : MARK_PARTS.map(([part]) => part));
+    try { const saved = localStorage.getItem(key); if (saved) parts = new Set(JSON.parse(saved) as MarkPart[]); } catch { /* storage blocked */ }
+    sets.set(key, parts);
+  }
+  return parts;
+}
 
 /** True while a part is drawn. */
-export const markOn = (part: MarkPart): boolean => !off.has(part);
+export const markOn = (part: MarkPart): boolean => !off().has(part);
 
 /** The HUD rows of ON THE CHART. */
 export const markRowsHtml = (): string => `<div class="hud-divider"></div>
@@ -44,20 +57,23 @@ export const markRowsHtml = (): string => `<div class="hud-divider"></div>
                 </div>`).join('')}
               </div>`;
 
-/** Binds the rows' checkboxes in `container`. */
+/** Binds the rows' checkboxes in `container`; they follow the look (wireframe has its own ticks). */
 export function bindMarkParts(container: HTMLElement): void {
+  const paints: (() => void)[] = [];
   for (const [key] of MARK_PARTS) {
     const checkbox = container.querySelector<HTMLInputElement>(`#hudChkMark_${key}`);
     const row = container.querySelector<HTMLElement>(`#hudRowMark_${key}`);
     if (!checkbox) continue;
-    checkbox.checked = markOn(key);
-    row?.classList.toggle('trace-off', !checkbox.checked);
+    const paint = (): void => { checkbox.checked = markOn(key); row?.classList.toggle('trace-off', !checkbox.checked); };
+    paints.push(paint);
+    paint();
     checkbox.addEventListener('change', () => {
-      if (checkbox.checked) off.delete(key); else off.add(key);
-      row?.classList.toggle('trace-off', !checkbox.checked);
-      try { localStorage.setItem(KEY, JSON.stringify([...off])); } catch { /* storage blocked */ }
+      if (checkbox.checked) off().delete(key); else off().add(key);
+      paint();
+      try { localStorage.setItem(storageKey(), JSON.stringify([...off()])); } catch { /* storage blocked */ }
     });
   }
+  new MutationObserver(() => paints.forEach((paint) => paint())).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 }
 
 const shown = new Map<MarkPart, string>();

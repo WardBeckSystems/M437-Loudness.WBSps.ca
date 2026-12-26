@@ -23,7 +23,7 @@
 
 .scope-toolbar-label {
   font-weight: 700;
-  color: #64748b;
+  color: var(--wbs-legend, var(--wbs-ink, #64748b));
   margin-right: 4px;
 }
 

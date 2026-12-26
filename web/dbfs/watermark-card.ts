@@ -7,11 +7,10 @@
  * Used by: init-canvas.ts, pointer-input.ts.
  */
 import { watermarkFeed, type WatermarkDetection } from '../../../src/app/watermark-feed';
+import { escapeMarkup } from '../../../src/core/escape-markup';
 
 
 
-/** Escapes text for HTML (HyperText Markup Language). Why: the fields come from the Tap and go into innerHTML. */
-const escapeText = (text: string) => text.replace(/[&<>"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[character]!));
 
 /** Controls the watermark card. Why: one object keeps the pin and the hide timer. */
 class WatermarkCard {
@@ -78,13 +77,13 @@ class WatermarkCard {
     const when = new Date(watermarkFeed.localMilliseconds(detection));
     const where = detection.offset_s == null ? '' : (detection.kind === 'id3' ? `PTS ${detection.offset_s.toFixed(3)} s` : `${detection.offset_s.toFixed(2)} s in`);
     const rows = (detection.fields.length ? detection.fields : [detection.code])
-      .map((field, index) => `<div class="ntp-receipt-row"><span class="ntp-lbl">${index + 1}</span><span class="ntp-val mono wm-field">${escapeText(field)}</span></div>`)
+      .map((field, index) => `<div class="ntp-receipt-row"><span class="ntp-lbl">${index + 1}</span><span class="ntp-val mono wm-field">${escapeMarkup(field)}</span></div>`)
       .join('');
     this.element.innerHTML = `
       <div class="ntp-card-header">
         <div class="ntp-card-title-group">
-          <div class="ntp-card-badge wm-badge">NIELSEN · ${escapeText(detection.system)}</div>
-          <div class="ntp-card-id">${escapeText(watermarkFeed.sourceName(detection.watch))}</div>
+          <div class="ntp-card-badge wm-badge">NIELSEN · ${escapeMarkup(detection.system)}</div>
+          <div class="ntp-card-id">${escapeMarkup(watermarkFeed.sourceName(detection.watch))}</div>
         </div>
         <div class="ntp-card-actions"><button type="button" class="ntp-card-btn" data-wm="close" title="Close">✕</button></div>
       </div>

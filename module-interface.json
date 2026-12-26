@@ -1,0 +1,48 @@
+{
+  "format": 1,
+  "interfaceVersion": 1,
+  "path": "Loudness.WBSps.ca",
+  "shell": {
+    "repository": "https://github.com/WardBeckSystems/XTM.WBSps.ca.git",
+    "commit": "a9f051b65b3c317d087279e534c4ec13c90a34f0"
+  },
+  "takes": {
+    "shell": [
+      "src/app/app-context",
+      "src/app/bpm-feed",
+      "src/app/captions-feed",
+      "src/app/mos-feed",
+      "src/app/watermark-feed",
+      "src/audio/audio-engine",
+      "src/audio/engine/types",
+      "src/core/tap-base",
+      "src/models/xtm-model",
+      "src/modules/insert-rack",
+      "src/modules/visible-loop",
+      "src/time/ntp-service",
+      "src/time/ntp-types",
+      "src/types/telemetry",
+      "src/views/dbfs/sample-tap",
+      "src/views/xtm/lib/gl-batch",
+      "src/views/xtm/lib/scale-math"
+    ],
+    "otherModules": [],
+    "packages": [],
+    "audioTapWorkspace": [
+      "(the workspace itself)",
+      "serde_json",
+      "wbs-common",
+      "wbs-log",
+      "wbs-plugin",
+      "wbs-plugin-build",
+      "wbs-rackio",
+      "wbs-speech"
+    ],
+    "gitCrates": [],
+    "outside": []
+  },
+  "selfContained": false,
+  "notYet": [
+    "its Rust crate builds only inside the Audio Tap workspace"
+  ]
+}

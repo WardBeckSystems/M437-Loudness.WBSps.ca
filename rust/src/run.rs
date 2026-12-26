@@ -248,7 +248,7 @@ fn hear(phrase_receiver: &Receiver<(String, u64, Phrase)>) {
                     model.fetch(&|| !wbs_common::is_shutting_down(), &|_| {})?;
                 }
                 all("LOADING");
-                Ear::load(&model.dir(), "en")
+                Ear::load(&model.directory(), "en")
             })();
             match got {
                 Ok(loaded) => {

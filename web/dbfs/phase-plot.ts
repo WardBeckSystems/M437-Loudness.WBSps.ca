@@ -8,7 +8,7 @@
  */
 import type { DbfsView } from '../dbfs-view';
 import type { ScopeLayout } from './layout';
-import { type TraceWindow, sampleIndexAt } from './trace-window';
+import { type TraceWindow, columnPositions } from './trace-window';
 import { pyramidSample } from './pyramid';
 import { cachedLayer } from './layer-cache';
 
@@ -102,13 +102,13 @@ export function samplePhase(view: DbfsView, layout: ScopeLayout, traceWindow: Tr
   const { degreesToVertical } = phaseBand(layout);
   const columnCount = rightEdge - leftEdge;
   if (out.length < columnCount + 1) out = new Float32Array(columnCount + 1);
-  const indexAt = (horizontal: number): number => sampleIndexAt(view, layout, traceWindow, horizontal)[0];
+  const positions = columnPositions(view, layout, traceWindow);
   const absoluteBase = view.absoluteCount - targetSamples;
   const usePyramid = view.pyramid.has(view.historyPhase) && view.pyramidFor === view.historyLeft;
   for (let canvas = 0; canvas <= columnCount; canvas++) {
     const column = rightEdge - canvas;
-    const sampleIndex = indexAt(column);
-    const samplesPerPixel = indexAt(column + 0.5) - indexAt(column - 0.5);
+    const sampleIndex = positions.sampleIndex[canvas]!;
+    const samplesPerPixel = positions.samplesPerPixel[canvas]!;
     let reading: number;
     if (usePyramid && samplesPerPixel > 1.5) {
       const position = 1 - Math.max(0, Math.min(1, (column - paddingLeft) / plotWidth));

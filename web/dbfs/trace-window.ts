@@ -62,3 +62,46 @@ export function sampleIndexAt(view: DbfsView, layout: ScopeLayout, traceWindow: 
   const sampleFraction = (traceWindow.targetSamples - 1) - age * view.captureSpeed;
   return [Math.max(0, Math.min(traceWindow.targetSamples - 1, sampleFraction)), warped];
 }
+
+/**
+ * What each pixel column of one frame reads: columns are counted from the right edge (0 = the newest), and each holds its
+ * sample position, its warp coordinate and the samples that it covers.
+ */
+export interface ColumnPositions {
+  sampleIndex: Float64Array;
+  warp: Float64Array;
+  samplesPerPixel: Float64Array;
+}
+
+/** The column positions of the last window asked for, in buffers kept between frames. */
+const columns: ColumnPositions = { sampleIndex: new Float64Array(0), warp: new Float64Array(0), samplesPerPixel: new Float64Array(0) };
+/** The window and the layout that the column positions belong to. Why: each frame makes both again. */
+let columnsWindow: TraceWindow | null = null;
+let columnsLayout: ScopeLayout | null = null;
+
+/**
+ * Gives the column positions of this frame, computed once and read by each trace and by the phase plot.
+ *
+ * Why: the positions are the same for every trace, and each takes three calls of sampleIndexAt (in the log scales, three
+ * powers) for each pixel column: eight traces and the phase did that nine times over in each frame (XTM.WBSps.ca#237).
+ */
+export function columnPositions(view: DbfsView, layout: ScopeLayout, traceWindow: TraceWindow): ColumnPositions {
+  if (columnsWindow === traceWindow && columnsLayout === layout) return columns;
+  const length = Math.floor(layout.rightEdge - traceWindow.leftEdge) + 1;
+  if (columns.sampleIndex.length < length) {
+    columns.sampleIndex = new Float64Array(length);
+    columns.warp = new Float64Array(length);
+    columns.samplesPerPixel = new Float64Array(length);
+  }
+  for (let columnNumber = 0; columnNumber < length; columnNumber++) {
+    const column = layout.rightEdge - columnNumber;
+    const [sampleIndex, warp] = sampleIndexAt(view, layout, traceWindow, column);
+    columns.sampleIndex[columnNumber] = sampleIndex;
+    columns.warp[columnNumber] = warp;
+    // The column covers [column - 0.5, column + 0.5] on the screen.
+    columns.samplesPerPixel[columnNumber] = sampleIndexAt(view, layout, traceWindow, column + 0.5)[0] - sampleIndexAt(view, layout, traceWindow, column - 0.5)[0];
+  }
+  columnsWindow = traceWindow;
+  columnsLayout = layout;
+  return columns;
+}

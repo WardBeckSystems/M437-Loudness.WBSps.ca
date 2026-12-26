@@ -6,7 +6,7 @@
  */
 import type { DbfsView } from '../dbfs-view';
 import type { ScopeLayout } from './layout';
-import { type TraceWindow, sampleIndexAt } from './trace-window';
+import { type TraceWindow, columnPositions } from './trace-window';
 import { pyramidSample } from './pyramid';
 
 /**
@@ -30,13 +30,13 @@ export function sampleCurve(
   const absoluteBase = view.absoluteCount - targetSamples; // The absolute index of k = 0.
   const levelsReady = view.pyramid.has(history) && view.pyramidFor === view.historyLeft;
 
+  const positions = columnPositions(view, layout, traceWindow);
+
   for (let canvas = 0; canvas <= columnCount; canvas++) {
     const column = rightEdge - canvas;
-    const [clampedIndex, fraction] = sampleIndexAt(view, layout, traceWindow, column);
-    // The column covers [pixels - 0.5, pixels + 0.5] on the screen, that is [kLo, kHi] in samples.
-    const lowestIndex = sampleIndexAt(view, layout, traceWindow, column - 0.5)[0];
-    const highestIndex = sampleIndexAt(view, layout, traceWindow, column + 0.5)[0];
-    const samplesPerPixel = highestIndex - lowestIndex;                         // The samples for each pixel at this column.
+    const clampedIndex = positions.sampleIndex[canvas]!;
+    const fraction = positions.warp[canvas]!;
+    const samplesPerPixel = positions.samplesPerPixel[canvas]!;                  // The samples for each pixel at this column.
     const compressed = levelsReady && samplesPerPixel > 1.5;
     const horizontalFraction = 1 - Math.max(0, Math.min(1, (column - paddingLeft) / plotWidth)); // 0 = right (newest), 1 = left (oldest).
     const aMid = absoluteBase + clampedIndex;

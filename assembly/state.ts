@@ -4,14 +4,14 @@
  *
  * Why: AssemblyScript has no module object. The integrator writes these globals, and processBlock reads them.
  * Used by: integrateLoudness.ts, resetLoudness.ts, the XTM (Ward-Beck XTM console) assembly/core/processBlock.ts.
- * Names: the mean square, then M or S for the momentary or the short-term window, then L or R for the channel; the XTM's
- * processBlock.ts imports these names, so they keep their spelling until it changes with them.
+ * Names: the window (momentary or short-term), the quantity (mean square), then the channel; the XTM's processBlock.ts
+ * imports these names, so they change together with it.
  */
 /** The momentary mean square of channel L. Why: processBlock gives it to powerToLufs. */
-export let msM_L: f64 = 0.0;
+export let momentaryMeanSquareLeft: f64 = 0.0;
 /** The momentary mean square of channel R. Why: processBlock gives it to powerToLufs. */
-export let msM_R: f64 = 0.0;
+export let momentaryMeanSquareRight: f64 = 0.0;
 /** The short-term mean square of channel L. Why: processBlock gives it to powerToLufs. */
-export let msS_L: f64 = 0.0;
+export let shortTermMeanSquareLeft: f64 = 0.0;
 /** The short-term mean square of channel R. Why: processBlock gives it to powerToLufs. */
-export let msS_R: f64 = 0.0;
+export let shortTermMeanSquareRight: f64 = 0.0;

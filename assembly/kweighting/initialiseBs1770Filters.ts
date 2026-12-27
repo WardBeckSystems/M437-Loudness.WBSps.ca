@@ -15,7 +15,7 @@ import {
  *
  * Why: the default coefficients are for 48 kHz only. The XTM assembly/core/initDsp.ts calls it when the rate is known.
  */
-export function initBs1770Filters(sampleRate: f64): void {
+export function initialiseBs1770Filters(sampleRate: f64): void {
   // The coefficients of the high shelf (ITU-R BS.1770-4).
   const shelfFrequency: f64 = WEIGHTING_SHELF_FREQUENCY_HERTZ;
   const gainDecibels: f64 = WEIGHTING_SHELF_GAIN_DECIBELS;

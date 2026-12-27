@@ -9,7 +9,7 @@ import { shelfFeedforward0, shelfFeedforward1, shelfFeedforward2, shelfFeedback1
 /** K-weighting stage 1 (the high shelf) of channel R: one sample in, one sample out. Why: processBlock filters each sample before the LUFS (Loudness Units relative to Full Scale) integrator. */
 // @ts-ignore: decorator
 @inline
-export function kShelfR(input: f64): f64 {
+export function weightingShelfRight(input: f64): f64 {
   const output: f64 = shelfFeedforward0 * input + shelfFeedforward1 * shelfLastInputRight + shelfFeedforward2 * shelfInputBeforeLastRight - shelfFeedback1 * shelfLastOutputRight - shelfFeedback2 * shelfOutputBeforeLastRight;
   shelfInputBeforeLastRight = shelfLastInputRight; shelfLastInputRight = input;
   shelfOutputBeforeLastRight = shelfLastOutputRight; shelfLastOutputRight = output;

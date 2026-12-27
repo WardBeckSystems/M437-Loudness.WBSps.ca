@@ -9,7 +9,7 @@ import { highPassFeedforward0, highPassFeedforward1, highPassFeedforward2, highP
 /** K-weighting stage 2 (the RLB (Revised Low-frequency B-weighting) high pass) of channel L: one sample in, one sample out. Why: processBlock filters each sample before the LUFS (Loudness Units relative to Full Scale) integrator. */
 // @ts-ignore: decorator
 @inline
-export function kHighPassL(input: f64): f64 {
+export function weightingHighPassLeft(input: f64): f64 {
   const output: f64 = highPassFeedforward0 * input + highPassFeedforward1 * highPassLastInputLeft + highPassFeedforward2 * highPassInputBeforeLastLeft - highPassFeedback1 * highPassLastOutputLeft - highPassFeedback2 * highPassOutputBeforeLastLeft;
   highPassInputBeforeLastLeft = highPassLastInputLeft; highPassLastInputLeft = input;
   highPassOutputBeforeLastLeft = highPassLastOutputLeft; highPassLastOutputLeft = output;

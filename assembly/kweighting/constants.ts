@@ -2,8 +2,8 @@
 /**
  * The design values of the ITU-R BS.1770-4 K-weighting filters.
  *
- * Why: initBs1770Filters calculates the coefficients from these values for each sample rate.
- * Used by: initBs1770Filters.ts.
+ * Why: initialiseBs1770Filters calculates the coefficients from these values for each sample rate.
+ * Used by: initialiseBs1770Filters.ts.
  */
 
 // Stage 1: the high shelf.

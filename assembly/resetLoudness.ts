@@ -5,12 +5,12 @@
  * Why: one function in each file (the rule of this assembly/ folder). The XTM (Ward-Beck XTM console) assembly/index.ts exports it from the
  * WebAssembly module.
  */
-import { msM_L, msM_R, msS_L, msS_R } from "./state";
+import { momentaryMeanSquareLeft, momentaryMeanSquareRight, shortTermMeanSquareLeft, shortTermMeanSquareRight } from "./state";
 
 /** Sets the four mean squares to 0. Why: the page calls it when the source changes, so that old audio does not show. */
 export function resetLoudness(): void {
-  msM_L = 0.0;
-  msM_R = 0.0;
-  msS_L = 0.0;
-  msS_R = 0.0;
+  momentaryMeanSquareLeft = 0.0;
+  momentaryMeanSquareRight = 0.0;
+  shortTermMeanSquareLeft = 0.0;
+  shortTermMeanSquareRight = 0.0;
 }

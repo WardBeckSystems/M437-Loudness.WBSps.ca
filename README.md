@@ -428,9 +428,9 @@ The M429 Codec Link writes dialnorm into its AC-3 stream (Codec-Link.WBSps.ca).
 | `assembly/resetLoudness.ts` | Resets the integrators |
 | `assembly/kweighting/constants.ts` | The design values of the K-weighting filters |
 | `assembly/kweighting/state.ts` | The filter coefficients and the filter state of each channel |
-| `assembly/kweighting/initBs1770Filters.ts` | Calculates the coefficients for a sample rate |
-| `assembly/kweighting/kShelfL.ts`, `kShelfR.ts` | K-weighting stage 1 (the high shelf), L and R |
-| `assembly/kweighting/kHighPassL.ts`, `kHighPassR.ts` | K-weighting stage 2 (the RLB high pass), L and R |
+| `assembly/kweighting/initialiseBs1770Filters.ts` | Calculates the coefficients for a sample rate |
+| `assembly/kweighting/weightingShelfLeft.ts`, `weightingShelfRight.ts` | K-weighting stage 1 (the high shelf), L and R |
+| `assembly/kweighting/weightingHighPassLeft.ts`, `weightingHighPassRight.ts` | K-weighting stage 2 (the RLB high pass), L and R |
 | `web/dsp/k-weighting.ts` | The K-weighting filter in JavaScript |
 | `web/dsp/loudness.ts` | The LUFS integrators, the integrated loudness and the LRA in JavaScript |
 | `web/programme.ts` | Reads and writes `/api/programme` for the scope |

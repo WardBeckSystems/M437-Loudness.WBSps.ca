@@ -1,5 +1,75 @@
 # M437-Loudness.WBSps.ca
 
+<!-- made:blocks -->
+## Block diagrams
+
+Solid lines: audio or data. Dotted lines: side chain or control. What each block does: [BLOCKS.md](BLOCKS.md).
+
+### M437 Loudness Scope
+
+```mermaid
+flowchart LR
+    M437__input(["PICKED SOURCE"])
+    M437__peak>"PEAK DETECTORS"]
+    M437__phase>"PHASE CORRELATION"]
+    M437__weighting["K-WEIGHTING"]
+    M437__mean_square>"BLOCK MEAN SQUARE"]
+    M437__momentary>"MOMENTARY M"]
+    M437__short_term>"SHORT TERM S"]
+    M437__integrated>"INTEGRATED I"]
+    M437__range>"LOUDNESS RANGE"]
+    M437__chart>"STRIP CHART"]
+    M437__tap_weighting["TAP K-WEIGHTING"]
+    M437__tap_blocks>"400 MS BLOCKS"]
+    M437__speech_feed["16 KHZ MONO"]
+    M437__whisper>"SPEECH DETECTOR"]
+    M437__dialogue_gate>"DIALOGUE GATE"]
+    M437__dialnorm[["DIALNORM CHECK"]]
+    M437__programme>"PROGRAMME TRACE"]
+    M437__input --> M437__peak
+    M437__input --> M437__phase
+    M437__input --> M437__weighting
+    M437__weighting --> M437__mean_square
+    M437__mean_square --> M437__momentary
+    M437__mean_square --> M437__short_term
+    M437__mean_square --> M437__integrated
+    M437__short_term --> M437__range
+    M437__peak --> M437__chart
+    M437__phase --> M437__chart
+    M437__momentary --> M437__chart
+    M437__short_term --> M437__chart
+    M437__integrated --> M437__chart
+    M437__range --> M437__chart
+    M437__input --> M437__tap_weighting
+    M437__tap_weighting --> M437__tap_blocks
+    M437__tap_blocks --> M437__dialogue_gate
+    M437__input --> M437__speech_feed
+    M437__speech_feed --> M437__whisper
+    M437__whisper -.-> M437__dialogue_gate
+    M437__dialogue_gate -.-> M437__dialnorm
+    M437__dialogue_gate --> M437__programme
+```
+
+### M437 VU Loudness VU
+
+```mermaid
+flowchart LR
+    M437_VU__scale[["LOUDNESS SCALE"]]
+    M437_VU__calibration[/"REFERENCE GAIN"\]
+    M437_VU__rectifier>"RECTIFIER"]
+    M437_VU__ballistics["VU BALLISTICS"]
+    M437_VU__needles>"L AND R VU"]
+    M437__input --> M437_VU__calibration
+    M437_VU__calibration --> M437_VU__rectifier
+    M437_VU__rectifier --> M437_VU__ballistics
+    M437_VU__ballistics --> M437_VU__needles
+    M437_VU__scale -.-> M437_VU__needles
+    M437__input["M437 · PICKED SOURCE"]:::outside
+    classDef outside stroke-dasharray: 4 4
+```
+
+<!-- /made:blocks -->
+
 <!-- made:top -->
 | Module | What it does | Live module | Archive document | Core code |
 |---|---|---|---|---|

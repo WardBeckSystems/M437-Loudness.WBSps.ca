@@ -6,85 +6,86 @@
    "unit": "api",
    "status": "skipped",
    "why": "--no-api",
-   "date": "2026-12-26T18:21:03Z",
-   "fingerprint": "d4a7b16a2e392b6970d71c46a79a2f86f1c2312564c59f4d43aa701f833eb91f",
-   "shellCommit": "e5939b927be67392c8cd1bfc35970b674c0579ad",
-   "moduleCommit": "dcab1097ab40669b7c5bfb5b22b125795502ebf3",
+   "date": "2026-12-28T10:01:27Z",
+   "fingerprint": "ac81b5f23296e786ea2d7e9116db0e2fffa482de741d1a6880b258634c997b47",
+   "shellCommit": "79035fb45620088712e332b8bd3c509efa43c865",
+   "moduleCommit": "c2e030e5362c6f16c6c5e3e6d09cd2ae857a6336",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "f3205ec9635d"
+   "dependencies": "76505d2b5389"
   },
   "checks": {
    "format": 1,
    "unit": "checks",
    "status": "pass",
    "why": "3 ran",
-   "date": "2026-12-26T18:21:03Z",
-   "fingerprint": "d4a7b16a2e392b6970d71c46a79a2f86f1c2312564c59f4d43aa701f833eb91f",
-   "shellCommit": "e5939b927be67392c8cd1bfc35970b674c0579ad",
-   "moduleCommit": "dcab1097ab40669b7c5bfb5b22b125795502ebf3",
+   "date": "2026-12-28T10:01:27Z",
+   "fingerprint": "ac81b5f23296e786ea2d7e9116db0e2fffa482de741d1a6880b258634c997b47",
+   "shellCommit": "79035fb45620088712e332b8bd3c509efa43c865",
+   "moduleCommit": "c2e030e5362c6f16c6c5e3e6d09cd2ae857a6336",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "f3205ec9635d"
+   "dependencies": "76505d2b5389"
   },
   "golden": {
    "format": 1,
    "unit": "golden",
    "status": "pass",
    "why": "1 view(s) as stored",
-   "date": "2026-12-26T18:21:03Z",
-   "fingerprint": "d4a7b16a2e392b6970d71c46a79a2f86f1c2312564c59f4d43aa701f833eb91f",
-   "shellCommit": "e5939b927be67392c8cd1bfc35970b674c0579ad",
-   "moduleCommit": "dcab1097ab40669b7c5bfb5b22b125795502ebf3",
+   "date": "2026-12-28T10:01:27Z",
+   "fingerprint": "ac81b5f23296e786ea2d7e9116db0e2fffa482de741d1a6880b258634c997b47",
+   "shellCommit": "79035fb45620088712e332b8bd3c509efa43c865",
+   "moduleCommit": "c2e030e5362c6f16c6c5e3e6d09cd2ae857a6336",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "f3205ec9635d"
+   "dependencies": "76505d2b5389"
   },
   "links": {
    "format": 1,
    "unit": "links",
    "status": "pass",
    "why": "4 pages, 84 links, external skipped",
-   "date": "2026-12-26T18:21:02Z",
-   "fingerprint": "d4a7b16a2e392b6970d71c46a79a2f86f1c2312564c59f4d43aa701f833eb91f",
-   "shellCommit": "e5939b927be67392c8cd1bfc35970b674c0579ad",
-   "moduleCommit": "dcab1097ab40669b7c5bfb5b22b125795502ebf3",
+   "date": "2026-12-28T10:01:27Z",
+   "fingerprint": "ac81b5f23296e786ea2d7e9116db0e2fffa482de741d1a6880b258634c997b47",
+   "shellCommit": "79035fb45620088712e332b8bd3c509efa43c865",
+   "moduleCommit": "c2e030e5362c6f16c6c5e3e6d09cd2ae857a6336",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "f3205ec9635d"
+   "dependencies": "76505d2b5389"
   },
   "rust": {
    "format": 1,
    "unit": "rust",
    "status": "skipped",
    "why": "--no-rust",
-   "date": "2026-12-26T18:21:03Z",
-   "fingerprint": "d4a7b16a2e392b6970d71c46a79a2f86f1c2312564c59f4d43aa701f833eb91f",
-   "shellCommit": "e5939b927be67392c8cd1bfc35970b674c0579ad",
-   "moduleCommit": "dcab1097ab40669b7c5bfb5b22b125795502ebf3",
+   "date": "2026-12-28T10:01:27Z",
+   "fingerprint": "ac81b5f23296e786ea2d7e9116db0e2fffa482de741d1a6880b258634c997b47",
+   "shellCommit": "79035fb45620088712e332b8bd3c509efa43c865",
+   "moduleCommit": "c2e030e5362c6f16c6c5e3e6d09cd2ae857a6336",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "f3205ec9635d"
+   "dependencies": "76505d2b5389"
   }
  },
  "sets": {
-  "f3205ec9635d": [
+  "76505d2b5389": [
    "Loudness.WBSps.ca/.github/workflows/links.yml",
+   "Loudness.WBSps.ca/.github/workflows/test.yml",
    "Loudness.WBSps.ca/LICENSE",
    "Loudness.WBSps.ca/NOTICE",
    "Loudness.WBSps.ca/README.md",
@@ -92,12 +93,12 @@
    "Loudness.WBSps.ca/assembly/constants.ts",
    "Loudness.WBSps.ca/assembly/integrateLoudness.ts",
    "Loudness.WBSps.ca/assembly/kweighting/constants.ts",
-   "Loudness.WBSps.ca/assembly/kweighting/initBs1770Filters.ts",
-   "Loudness.WBSps.ca/assembly/kweighting/kHighPassL.ts",
-   "Loudness.WBSps.ca/assembly/kweighting/kHighPassR.ts",
-   "Loudness.WBSps.ca/assembly/kweighting/kShelfL.ts",
-   "Loudness.WBSps.ca/assembly/kweighting/kShelfR.ts",
+   "Loudness.WBSps.ca/assembly/kweighting/initialiseBs1770Filters.ts",
    "Loudness.WBSps.ca/assembly/kweighting/state.ts",
+   "Loudness.WBSps.ca/assembly/kweighting/weightingHighPassLeft.ts",
+   "Loudness.WBSps.ca/assembly/kweighting/weightingHighPassRight.ts",
+   "Loudness.WBSps.ca/assembly/kweighting/weightingShelfLeft.ts",
+   "Loudness.WBSps.ca/assembly/kweighting/weightingShelfRight.ts",
    "Loudness.WBSps.ca/assembly/powerToLufs.ts",
    "Loudness.WBSps.ca/assembly/resetLoudness.ts",
    "Loudness.WBSps.ca/assembly/state.ts",
@@ -110,6 +111,8 @@
    "Loudness.WBSps.ca/midi/profile.json",
    "Loudness.WBSps.ca/module-interface.json",
    "Loudness.WBSps.ca/module.json",
+   "Loudness.WBSps.ca/rust-toolchain.toml",
+   "Loudness.WBSps.ca/rust/Cargo.lock",
    "Loudness.WBSps.ca/rust/Cargo.toml",
    "Loudness.WBSps.ca/rust/build.rs",
    "Loudness.WBSps.ca/rust/src/gate.rs",

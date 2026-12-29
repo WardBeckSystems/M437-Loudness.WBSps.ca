@@ -1,0 +1,284 @@
+{
+  "format": 1,
+  "devices": [
+    {
+      "device": "M437",
+      "title": "Loudness Scope",
+      "plugin": "programme",
+      "source": [
+        "assembly/integrateLoudness.ts",
+        "assembly/powerToLufs.ts",
+        "assembly/kweighting/initBs1770Filters.ts",
+        "web/dsp/k-weighting.ts",
+        "web/dsp/loudness.ts",
+        "web/dbfs-view.ts",
+        "web/programme.ts",
+        "rust/src/run.rs",
+        "rust/src/gate.rs",
+        "rust/src/kweight.rs",
+        "rust/src/lib.rs"
+      ],
+      "blocks": [
+        {
+          "id": "input",
+          "label": "PICKED SOURCE",
+          "role": "input",
+          "does": "The flow or source the page meters"
+        },
+        {
+          "id": "peak",
+          "label": "PEAK DETECTORS",
+          "role": "detector",
+          "does": "XTM page engine: sample peak of L, R, L+R and L-R, and 4x true peak of L and R"
+        },
+        {
+          "id": "phase",
+          "label": "PHASE CORRELATION",
+          "role": "detector",
+          "does": "XTM page engine: L and R correlation"
+        },
+        {
+          "id": "weighting",
+          "label": "K-WEIGHTING",
+          "role": "filter",
+          "does": "BS.1770 high shelf (1682 Hz, +4 dB) and high pass (38 Hz) on L and R"
+        },
+        {
+          "id": "mean_square",
+          "label": "BLOCK MEAN SQUARE",
+          "role": "detector",
+          "does": "Mean square of each audio block, L and R"
+        },
+        {
+          "id": "momentary",
+          "label": "MOMENTARY M",
+          "role": "detector",
+          "does": "One pole 400 ms; LUFS = -0.691 + 10 log10(L + R)"
+        },
+        {
+          "id": "short_term",
+          "label": "SHORT TERM S",
+          "role": "detector",
+          "does": "One pole 3 s"
+        },
+        {
+          "id": "integrated",
+          "label": "INTEGRATED I",
+          "role": "detector",
+          "does": "Mean energy of the blocks over -70 LUFS (absolute gate only in this page code)"
+        },
+        {
+          "id": "range",
+          "label": "LOUDNESS RANGE",
+          "role": "detector",
+          "does": "S every 100 ms, up to 5 minutes; relative gate -20 LU; 95th minus 10th percentile"
+        },
+        {
+          "id": "chart",
+          "label": "STRIP CHART",
+          "role": "meter",
+          "does": "Peak and LUFS traces over time"
+        },
+        {
+          "id": "tap_weighting",
+          "label": "TAP K-WEIGHTING",
+          "role": "filter",
+          "does": "Audio Tap: the same two BS.1770 stages on every channel of the flow"
+        },
+        {
+          "id": "tap_blocks",
+          "label": "400 MS BLOCKS",
+          "role": "detector",
+          "does": "Every 100 ms; 6 channels: LFE out, surrounds x 1.41, and a Lo/Ro downmix at -3 dB"
+        },
+        {
+          "id": "speech_feed",
+          "label": "16 KHZ MONO",
+          "role": "processor",
+          "does": "Mean of all channels, resampled and cut into phrases"
+        },
+        {
+          "id": "whisper",
+          "label": "SPEECH DETECTOR",
+          "role": "detector",
+          "does": "Whisper tiny.en, 2 threads; a phrase with words counts as speech"
+        },
+        {
+          "id": "dialogue_gate",
+          "label": "DIALOGUE GATE",
+          "role": "detector",
+          "does": "A/85: blocks wait 12 s; over -70 LKFS; speech blocks only, or all when speech is under 8 %"
+        },
+        {
+          "id": "dialnorm",
+          "label": "DIALNORM CHECK",
+          "role": "control",
+          "does": "Agrees when dialnorm (1 to 31) is within 2 dB of PROGRAMME"
+        },
+        {
+          "id": "programme",
+          "label": "PROGRAMME TRACE",
+          "role": "meter",
+          "does": "PROGRAMME each second (5 minutes), speech marks, over the chart"
+        }
+      ],
+      "connections": [
+        [
+          "input",
+          "peak"
+        ],
+        [
+          "input",
+          "phase"
+        ],
+        [
+          "input",
+          "weighting"
+        ],
+        [
+          "weighting",
+          "mean_square"
+        ],
+        [
+          "mean_square",
+          "momentary"
+        ],
+        [
+          "mean_square",
+          "short_term"
+        ],
+        [
+          "mean_square",
+          "integrated"
+        ],
+        [
+          "short_term",
+          "range"
+        ],
+        [
+          "peak",
+          "chart"
+        ],
+        [
+          "phase",
+          "chart"
+        ],
+        [
+          "momentary",
+          "chart"
+        ],
+        [
+          "short_term",
+          "chart"
+        ],
+        [
+          "integrated",
+          "chart"
+        ],
+        [
+          "range",
+          "chart"
+        ],
+        [
+          "input",
+          "tap_weighting"
+        ],
+        [
+          "tap_weighting",
+          "tap_blocks"
+        ],
+        [
+          "tap_blocks",
+          "dialogue_gate"
+        ],
+        [
+          "input",
+          "speech_feed"
+        ],
+        [
+          "speech_feed",
+          "whisper"
+        ],
+        [
+          "whisper",
+          "dialogue_gate",
+          "control"
+        ],
+        [
+          "dialogue_gate",
+          "dialnorm",
+          "control"
+        ],
+        [
+          "dialogue_gate",
+          "programme"
+        ]
+      ]
+    },
+    {
+      "device": "M437 VU",
+      "title": "Loudness VU",
+      "plugin": "page",
+      "source": [
+        "web/dbfs-view.ts",
+        "web/dbfs/vu-align.ts",
+        "web/dbfs/render.ts"
+      ],
+      "blocks": [
+        {
+          "id": "scale",
+          "label": "LOUDNESS SCALE",
+          "role": "control",
+          "does": "The chart's 0 VU height (follows the DR knob) sets where the needles' 0 VU sits"
+        },
+        {
+          "id": "calibration",
+          "label": "REFERENCE GAIN",
+          "role": "gain",
+          "does": "XTM page engine: reference level to 0 VU (digital -18 dBFS or analogue +4)"
+        },
+        {
+          "id": "rectifier",
+          "label": "RECTIFIER",
+          "role": "detector",
+          "does": "Absolute value of L and R, scaled by 8.8458"
+        },
+        {
+          "id": "ballistics",
+          "label": "VU BALLISTICS",
+          "role": "filter",
+          "does": "Second order low pass, default 2.16 Hz, damping 0.815; needle held within -0.03 to 1.15"
+        },
+        {
+          "id": "needles",
+          "label": "L AND R VU",
+          "role": "meter",
+          "does": "Two vertical VU meters beside the loudness chart"
+        }
+      ],
+      "connections": [
+        [
+          "M437:input",
+          "calibration"
+        ],
+        [
+          "calibration",
+          "rectifier"
+        ],
+        [
+          "rectifier",
+          "ballistics"
+        ],
+        [
+          "ballistics",
+          "needles"
+        ],
+        [
+          "scale",
+          "needles",
+          "control"
+        ]
+      ]
+    }
+  ]
+}

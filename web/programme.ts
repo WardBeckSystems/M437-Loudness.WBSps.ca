@@ -1,6 +1,6 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /**
- * The state of the M437 PROGRAMME loudness of ATSC (Advanced Television Systems Committee) A/85, measured in the Tap (Loudness.WBSps.ca/rust): the poll of
+ * The state of the M437 PROGRAMME loudness of ATSC (Advanced Television Systems Committee) A/85, measured in the Tap (SUB MODULE - Loudness.WBSps.ca/rust): the poll of
  * GET /api/programme, and the flow it measures, which is the flow these meters show.
  *
  * Why: A/85:2026-07 measures long-form content by its dialogue (5.1.1, 5.2.2, 5.2.4), with BS.1770 and no relative

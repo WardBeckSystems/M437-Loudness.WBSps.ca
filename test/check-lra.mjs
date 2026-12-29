@@ -6,7 +6,7 @@
  * block. This check fails when the history does not take one value each 100 milliseconds of audio, when it holds more than
  * 5 minimum, when the relative gate (−20 LU) does not apply, or when the sorted history gives a different LRA from a full
  * sort.
- * Run: node Loudness.WBSps.ca/test/check-lra.mjs (from the XTM; module-test.mjs runs it).
+ * Run: node SUB MODULE - Loudness.WBSps.ca/test/check-lra.mjs (from the XTM; module-test.mjs runs it).
  */
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

@@ -5,7 +5,7 @@
  * Why: the hit used old margins (18 / 26 pixels) and was the bottom 32 pixels of the canvas, that is the module foot. This
  * check reads the margins of layout.ts, puts the band of time-axis-band.ts on them, and fails when the band misses the
  * labels or touches the foot. It also fails when pointer-input.ts has its own margins again.
- * Run: node Loudness.WBSps.ca/test/check-time-axis-hit.mjs (from the XTM (Ward-Beck XTM console); module-test.mjs runs it).
+ * Run: node SUB MODULE - Loudness.WBSps.ca/test/check-time-axis-hit.mjs (from the XTM (Ward-Beck XTM console); module-test.mjs runs it).
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

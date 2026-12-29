@@ -4,7 +4,7 @@
  *
  * Why: the glow checked −20 dBFS, but the grid has no −20 line and the hover test is at −18. This check fails
  * when LIME_DECIBELS is not a grid level, or when layout.ts or reference-lines.ts use a number in place of LIME_DECIBELS.
- * Run: node Loudness.WBSps.ca/test/check-lime-line.mjs (from the XTM (Ward-Beck XTM console); module-test.mjs runs it).
+ * Run: node SUB MODULE - Loudness.WBSps.ca/test/check-lime-line.mjs (from the XTM (Ward-Beck XTM console); module-test.mjs runs it).
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

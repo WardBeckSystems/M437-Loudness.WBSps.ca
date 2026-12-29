@@ -8,6 +8,7 @@
 import type { DbfsView } from '../dbfs-view';
 import type { NtpReceipt } from '../../../src/time/ntp-types';
 import { ntpService } from '../../../src/time/ntp-service';
+import { escapeMarkup } from '../../../src/core/escape-markup';
 
 /**
  * Controls the NTP receipt card on the scope (floating or pinned).
@@ -131,7 +132,7 @@ export class NtpReceiptCardController {
     const offsetText = off === null ? '—' : `${off >= 0 ? '+' : ''}${off.toFixed(3)} ms`;
     const offsetClass = off === null ? '' : Math.abs(off) < 1.0 ? 'good' : (Math.abs(off) < 10.0 ? 'warn' : 'bad');
     const badge = receipt.syncSource === 'tap' ? (receipt.nrc ? 'NRC-CNRC NTP RECEIPT' : 'NTP RECEIPT') : 'HTTP DATE CHECK';
-    const stratum = receipt.stratum === null ? '' : `STRATUM ${receipt.stratum}${receipt.referenceId ? ` (${receipt.referenceId})` : ''} · `;
+    const stratum = receipt.stratum === null ? '' : `STRATUM ${receipt.stratum}${receipt.referenceId ? ` (${escapeMarkup(receipt.referenceId)})` : ''} · `;
     const millisecondsText = (value: number | null, digits: number) => value === null ? '—' : `${value.toFixed(digits)} ms`;
     const iso = (time: number) => new Date(time).toISOString().slice(11, 23);
     // An HTTP check has its own time stamps; a Tap receipt has only chrony's values.
@@ -162,11 +163,11 @@ export class NtpReceiptCardController {
       <div class="ntp-card-body">
         <div class="ntp-receipt-row">
           <span class="ntp-lbl">TIME SERVER:</span>
-          <span class="ntp-val mono ntp-srv">${receipt.server}</span>
+          <span class="ntp-val mono ntp-srv">${escapeMarkup(receipt.server)}</span>
         </div>
         <div class="ntp-receipt-row">
           <span class="ntp-lbl">SOURCE:</span>
-          <span class="ntp-val ntp-muted">${receipt.serverName === receipt.server ? '' : `${receipt.serverName} · `}${stratum}${receipt.protocol}</span>
+          <span class="ntp-val ntp-muted">${receipt.serverName === receipt.server ? '' : `${escapeMarkup(receipt.serverName)} · `}${stratum}${receipt.protocol}</span>
         </div>
         <div class="ntp-receipt-row">
           <span class="ntp-lbl">UTC TIME:</span>

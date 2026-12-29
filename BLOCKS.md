@@ -4,7 +4,7 @@ Written from `blocks.json` by `tools/block_diagrams.py`; do not edit by hand. So
 
 ## M437 Loudness Scope
 
-Read from: [assembly/integrateLoudness.ts](assembly/integrateLoudness.ts), [assembly/powerToLufs.ts](assembly/powerToLufs.ts), [assembly/kweighting/initBs1770Filters.ts](assembly/kweighting/initBs1770Filters.ts), [web/dsp/k-weighting.ts](web/dsp/k-weighting.ts), [web/dsp/loudness.ts](web/dsp/loudness.ts), [web/dbfs-view.ts](web/dbfs-view.ts), [web/programme.ts](web/programme.ts), [rust/src/run.rs](rust/src/run.rs), [rust/src/gate.rs](rust/src/gate.rs), [rust/src/kweight.rs](rust/src/kweight.rs), [rust/src/lib.rs](rust/src/lib.rs)
+Read from: [assembly/integrateLoudness.ts](assembly/integrateLoudness.ts), [assembly/powerToLufs.ts](assembly/powerToLufs.ts), [assembly/kweighting/initialiseBs1770Filters.ts](assembly/kweighting/initialiseBs1770Filters.ts), [web/dsp/k-weighting.ts](web/dsp/k-weighting.ts), [web/dsp/loudness.ts](web/dsp/loudness.ts), [web/dbfs-view.ts](web/dbfs-view.ts), [web/programme.ts](web/programme.ts), [rust/src/run.rs](rust/src/run.rs), [rust/src/gate.rs](rust/src/gate.rs), [rust/src/kweight.rs](rust/src/kweight.rs), [rust/src/lib.rs](rust/src/lib.rs)
 
 ```mermaid
 flowchart LR

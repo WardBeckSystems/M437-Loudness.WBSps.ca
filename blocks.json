@@ -8,7 +8,7 @@
       "source": [
         "assembly/integrateLoudness.ts",
         "assembly/powerToLufs.ts",
-        "assembly/kweighting/initBs1770Filters.ts",
+        "assembly/kweighting/initialiseBs1770Filters.ts",
         "web/dsp/k-weighting.ts",
         "web/dsp/loudness.ts",
         "web/dbfs-view.ts",

@@ -10,7 +10,7 @@ import { PAL_WBS_CA } from './palette-wbs-ca';
 import { PAL_WBS_UK } from './palette-wbs-uk';
 import { PAL_MC_DARK } from './palette-mccurdy-dark';
 import { PAL_MXL } from './palette-mxl';
-import { PAL_WIREFRAME } from './palette-wireframe';
+import { wireframePalette } from './palette-wireframe';
 
 /**
  * Sets view.PAL for the page's theme and gives true for a light background.
@@ -28,7 +28,7 @@ export function applyThemePalette(view: DbfsView): boolean {
 
   if (document.body.classList.contains('theme-wireframe')) {
     // first: the wireframe look keeps the Ward-Beck.ca class beside its own
-    view.PAL = { ...view.PAL_DARK, ...PAL_WIREFRAME };
+    view.PAL = { ...view.PAL_DARK, ...wireframePalette() };
     return false; // White on black.
   } else if (isWbsCa) {
     view.PAL = { ...view.PAL_DARK, ...PAL_WBS_CA };

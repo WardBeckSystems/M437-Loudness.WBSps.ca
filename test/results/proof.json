@@ -6,86 +6,90 @@
    "unit": "api",
    "status": "skipped",
    "why": "--no-api",
-   "date": "2026-12-28T10:01:27Z",
-   "fingerprint": "ac81b5f23296e786ea2d7e9116db0e2fffa482de741d1a6880b258634c997b47",
-   "shellCommit": "79035fb45620088712e332b8bd3c509efa43c865",
-   "moduleCommit": "c2e030e5362c6f16c6c5e3e6d09cd2ae857a6336",
+   "date": "2026-12-31T19:35:15Z",
+   "fingerprint": "88947c60e69d45128b50733124684e6255b1d547907a0fa9f4eb058de4c1078d",
+   "shellCommit": "d7595f9c8616b9f7eef14dcadcb651ff5351822b",
+   "moduleCommit": "529973d1b115f6ab737b4794c425f0d3dfb768e7",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "76505d2b5389"
+   "dependencies": "7b302706d89d"
   },
   "checks": {
    "format": 1,
    "unit": "checks",
    "status": "pass",
-   "why": "3 ran",
-   "date": "2026-12-28T10:01:27Z",
-   "fingerprint": "ac81b5f23296e786ea2d7e9116db0e2fffa482de741d1a6880b258634c997b47",
-   "shellCommit": "79035fb45620088712e332b8bd3c509efa43c865",
-   "moduleCommit": "c2e030e5362c6f16c6c5e3e6d09cd2ae857a6336",
+   "why": "5 ran",
+   "date": "2026-12-31T23:39:49Z",
+   "fingerprint": "88947c60e69d45128b50733124684e6255b1d547907a0fa9f4eb058de4c1078d",
+   "shellCommit": "882f8b48904169ebe51fdf0a8711e92c3fc41209",
+   "moduleCommit": "529973d1b115f6ab737b4794c425f0d3dfb768e7",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "76505d2b5389"
+   "dependencies": "7b302706d89d"
   },
   "golden": {
    "format": 1,
    "unit": "golden",
    "status": "pass",
    "why": "1 view(s) as stored",
-   "date": "2026-12-28T10:01:27Z",
-   "fingerprint": "ac81b5f23296e786ea2d7e9116db0e2fffa482de741d1a6880b258634c997b47",
-   "shellCommit": "79035fb45620088712e332b8bd3c509efa43c865",
-   "moduleCommit": "c2e030e5362c6f16c6c5e3e6d09cd2ae857a6336",
+   "date": "2026-12-31T23:39:49Z",
+   "fingerprint": "88947c60e69d45128b50733124684e6255b1d547907a0fa9f4eb058de4c1078d",
+   "shellCommit": "882f8b48904169ebe51fdf0a8711e92c3fc41209",
+   "moduleCommit": "529973d1b115f6ab737b4794c425f0d3dfb768e7",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "76505d2b5389"
+   "dependencies": "7b302706d89d"
   },
   "links": {
    "format": 1,
    "unit": "links",
    "status": "pass",
-   "why": "4 pages, 84 links, external skipped",
-   "date": "2026-12-28T10:01:27Z",
-   "fingerprint": "ac81b5f23296e786ea2d7e9116db0e2fffa482de741d1a6880b258634c997b47",
-   "shellCommit": "79035fb45620088712e332b8bd3c509efa43c865",
-   "moduleCommit": "c2e030e5362c6f16c6c5e3e6d09cd2ae857a6336",
+   "why": "5 pages (built-in check: relative paths; no anchors, no outside hosts)",
+   "date": "2026-12-31T23:39:49Z",
+   "fingerprint": "88947c60e69d45128b50733124684e6255b1d547907a0fa9f4eb058de4c1078d",
+   "shellCommit": "882f8b48904169ebe51fdf0a8711e92c3fc41209",
+   "moduleCommit": "529973d1b115f6ab737b4794c425f0d3dfb768e7",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "76505d2b5389"
+   "dependencies": "7b302706d89d"
   },
   "rust": {
    "format": 1,
    "unit": "rust",
    "status": "skipped",
    "why": "--no-rust",
-   "date": "2026-12-28T10:01:27Z",
-   "fingerprint": "ac81b5f23296e786ea2d7e9116db0e2fffa482de741d1a6880b258634c997b47",
-   "shellCommit": "79035fb45620088712e332b8bd3c509efa43c865",
-   "moduleCommit": "c2e030e5362c6f16c6c5e3e6d09cd2ae857a6336",
+   "date": "2026-12-31T19:35:15Z",
+   "fingerprint": "88947c60e69d45128b50733124684e6255b1d547907a0fa9f4eb058de4c1078d",
+   "shellCommit": "d7595f9c8616b9f7eef14dcadcb651ff5351822b",
+   "moduleCommit": "529973d1b115f6ab737b4794c425f0d3dfb768e7",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "76505d2b5389"
+   "dependencies": "7b302706d89d"
   }
  },
  "sets": {
-  "76505d2b5389": [
+  "7b302706d89d": [
+   "SUB MODULE - Loudness.WBSps.ca/.github/complexity-baseline.json",
+   "SUB MODULE - Loudness.WBSps.ca/.github/workflows/complexity.yml",
    "SUB MODULE - Loudness.WBSps.ca/.github/workflows/links.yml",
    "SUB MODULE - Loudness.WBSps.ca/.github/workflows/test.yml",
+   "SUB MODULE - Loudness.WBSps.ca/.gitignore",
+   "SUB MODULE - Loudness.WBSps.ca/BLOCKS.md",
    "SUB MODULE - Loudness.WBSps.ca/LICENSE",
    "SUB MODULE - Loudness.WBSps.ca/NOTICE",
    "SUB MODULE - Loudness.WBSps.ca/README.md",
@@ -102,11 +106,13 @@
    "SUB MODULE - Loudness.WBSps.ca/assembly/powerToLufs.ts",
    "SUB MODULE - Loudness.WBSps.ca/assembly/resetLoudness.ts",
    "SUB MODULE - Loudness.WBSps.ca/assembly/state.ts",
+   "SUB MODULE - Loudness.WBSps.ca/blocks.json",
    "SUB MODULE - Loudness.WBSps.ca/docs/bucket.png",
    "SUB MODULE - Loudness.WBSps.ca/docs/example.ts",
    "SUB MODULE - Loudness.WBSps.ca/docs/front-m437-vu.png",
    "SUB MODULE - Loudness.WBSps.ca/docs/front.png",
    "SUB MODULE - Loudness.WBSps.ca/docs/pcb.png",
+   "SUB MODULE - Loudness.WBSps.ca/manual.json",
    "SUB MODULE - Loudness.WBSps.ca/midi/README.md",
    "SUB MODULE - Loudness.WBSps.ca/midi/profile.json",
    "SUB MODULE - Loudness.WBSps.ca/module-interface.json",
@@ -120,10 +126,13 @@
    "SUB MODULE - Loudness.WBSps.ca/rust/src/lib.rs",
    "SUB MODULE - Loudness.WBSps.ca/rust/src/plugin.rs",
    "SUB MODULE - Loudness.WBSps.ca/rust/src/run.rs",
+   "SUB MODULE - Loudness.WBSps.ca/test/check-bs1770.mjs",
+   "SUB MODULE - Loudness.WBSps.ca/test/check-k-weighting.mjs",
    "SUB MODULE - Loudness.WBSps.ca/test/check-lime-line.mjs",
    "SUB MODULE - Loudness.WBSps.ca/test/check-lra.mjs",
    "SUB MODULE - Loudness.WBSps.ca/test/check-time-axis-hit.mjs",
    "SUB MODULE - Loudness.WBSps.ca/test/golden/loudness.json",
+   "SUB MODULE - Loudness.WBSps.ca/test/k-weighting-harness.ts",
    "SUB MODULE - Loudness.WBSps.ca/test/module-test.json",
    "SUB MODULE - Loudness.WBSps.ca/test/run.mjs",
    "SUB MODULE - Loudness.WBSps.ca/web/dbfs-modules.css",
@@ -145,6 +154,7 @@
    "SUB MODULE - Loudness.WBSps.ca/web/dbfs/layout.ts",
    "SUB MODULE - Loudness.WBSps.ca/web/dbfs/leading-edge.ts",
    "SUB MODULE - Loudness.WBSps.ca/web/dbfs/live-levels.ts",
+   "SUB MODULE - Loudness.WBSps.ca/web/dbfs/loudness-standards.ts",
    "SUB MODULE - Loudness.WBSps.ca/web/dbfs/loudness-zone.ts",
    "SUB MODULE - Loudness.WBSps.ca/web/dbfs/mark-parts.ts",
    "SUB MODULE - Loudness.WBSps.ca/web/dbfs/minute-markers.ts",

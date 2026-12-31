@@ -1,7 +1,7 @@
 [package]
 name = "wbs-programme"
 description = "The M437 PROGRAMME loudness of ATSC A/85: BS.1770 without the relative gate, dialogue-gated by Whisper, and the dialnorm that agrees with it; /api/programme"
-version = "26.12.30"
+version = "26.12.31"
 edition = "2021"
 license = "Apache-2.0"
 publish = false

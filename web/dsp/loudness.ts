@@ -17,8 +17,8 @@ export const LUFS_ABSOLUTE_GATE_ENERGY = 1.25e-7;
 /** Calculates the integrator factors of M (400 milliseconds) and S (3000 milliseconds) for blocks of 1024 samples. Why: the engine sets them when the sample rate is known. */
 export function computeLufsTimeConstants(engine: XtmAudioEngine, sampleRate: number): void {
   const blockTimeSeconds = 1024 / sampleRate;
-  engine.lufsAlphaM = 1.0 - Math.exp(-blockTimeSeconds / 0.400);
-  engine.lufsAlphaS = 1.0 - Math.exp(-blockTimeSeconds / 3.000);
+  engine.lufsAlphaMomentary = 1.0 - Math.exp(-blockTimeSeconds / 0.400);
+  engine.lufsAlphaShortTerm = 1.0 - Math.exp(-blockTimeSeconds / 3.000);
 }
 
 /** Changes a mean-square energy to LUFS, with a floor of −60 LUFS. Why: the scope and the meters show LUFS down to −60. */
@@ -72,13 +72,13 @@ export function pushShortTerm(st: LufsState, shortTermLoudness: number, blockSec
   if (st.shortTermAge < LRA_STEP_SECONDS) return false;
   st.shortTermAge = Math.min(st.shortTermAge - LRA_STEP_SECONDS, LRA_STEP_SECONDS);
   if (!(shortTermLoudness > -60)) return false;
-  st.shortTermHist.push(shortTermLoudness);
+  st.shortTermHistory.push(shortTermLoudness);
   st.shortTermSorted.splice(lowerBound(st.shortTermSorted, shortTermLoudness), 0, shortTermLoudness);
-  st.shortTermSumZ += energyOf(shortTermLoudness);
-  if (st.shortTermHist.length > LRA_HISTORY_MOST) {
-    const old = st.shortTermHist.shift() as number;
+  st.shortTermSumOfEnergies += energyOf(shortTermLoudness);
+  if (st.shortTermHistory.length > LRA_HISTORY_MOST) {
+    const old = st.shortTermHistory.shift() as number;
     st.shortTermSorted.splice(lowerBound(st.shortTermSorted, old), 1);
-    st.shortTermSumZ = Math.max(0, st.shortTermSumZ - energyOf(old));
+    st.shortTermSumOfEnergies = Math.max(0, st.shortTermSumOfEnergies - energyOf(old));
   }
   st.lra = loudnessRange(st);
   return true;
@@ -92,8 +92,8 @@ export function pushShortTerm(st: LufsState, shortTermLoudness: number, blockSec
  */
 export function loudnessRange(st: LufsState): number {
   const sorted = st.shortTermSorted;
-  if (sorted.length < 10 || st.shortTermSumZ <= 0) return 0;
-  const gate = -0.691 + 10 * Math.log10(st.shortTermSumZ / sorted.length) - LRA_RELATIVE_GATE_LU;
+  if (sorted.length < 10 || st.shortTermSumOfEnergies <= 0) return 0;
+  const gate = -0.691 + 10 * Math.log10(st.shortTermSumOfEnergies / sorted.length) - LRA_RELATIVE_GATE_LU;
   const from = lowerBound(sorted, gate);
   const count = sorted.length - from;
   if (count < 10) return 0;
@@ -111,16 +111,16 @@ export function loudnessRange(st: LufsState): number {
 export function integrateMomentaryShort(engine: XtmAudioEngine, leftBlockEnergy: number, rightBlockEnergy: number, hasSignal: boolean, frames = 1024): void {
   const st = engine.lufsState;
   // The time constants come from the real block length (1024 frames from the worklet and an MXL (Media eXchange Layer) feed; other lengths work).
-  const elapsedSeconds = frames / (engine.ctx?.sampleRate || 48000);
+  const elapsedSeconds = frames / (engine.audioContext?.sampleRate || 48000);
   const momentaryAlpha = 1.0 - Math.exp(-elapsedSeconds / 0.400), shortTermAlpha = 1.0 - Math.exp(-elapsedSeconds / 3.000);
-  engine.lufsAlphaM = momentaryAlpha;
-  engine.lufsAlphaS = shortTermAlpha;
+  engine.lufsAlphaMomentary = momentaryAlpha;
+  engine.lufsAlphaShortTerm = shortTermAlpha;
   if (hasSignal) {
-    st.meanSquareM_L += momentaryAlpha * (leftBlockEnergy - st.meanSquareM_L);
-    st.meanSquareM_R += momentaryAlpha * (rightBlockEnergy - st.meanSquareM_R);
+    st.meanSquareMomentaryLeft += momentaryAlpha * (leftBlockEnergy - st.meanSquareMomentaryLeft);
+    st.meanSquareMomentaryRight += momentaryAlpha * (rightBlockEnergy - st.meanSquareMomentaryRight);
 
-    st.meanSquareS_L += shortTermAlpha * (leftBlockEnergy - st.meanSquareS_L);
-    st.meanSquareS_R += shortTermAlpha * (rightBlockEnergy - st.meanSquareS_R);
+    st.meanSquareShortTermLeft += shortTermAlpha * (leftBlockEnergy - st.meanSquareShortTermLeft);
+    st.meanSquareShortTermRight += shortTermAlpha * (rightBlockEnergy - st.meanSquareShortTermRight);
 
     const blockTotalEnergy = leftBlockEnergy + rightBlockEnergy;
     if (blockTotalEnergy > LUFS_ABSOLUTE_GATE_ENERGY) { // The −70 LUFS gate.
@@ -129,24 +129,24 @@ export function integrateMomentaryShort(engine: XtmAudioEngine, leftBlockEnergy:
   } else {
     // The fall in each second is the same for each block length (0.92 / 0.97 for each 1024 samples).
     const blocks = frames / 1024, momentaryDecay = Math.pow(0.92, blocks), shortTermDecay = Math.pow(0.97, blocks);
-    st.meanSquareM_L *= momentaryDecay;
-    st.meanSquareM_R *= momentaryDecay;
-    st.meanSquareS_L *= shortTermDecay;
-    st.meanSquareS_R *= shortTermDecay;
+    st.meanSquareMomentaryLeft *= momentaryDecay;
+    st.meanSquareMomentaryRight *= momentaryDecay;
+    st.meanSquareShortTermLeft *= shortTermDecay;
+    st.meanSquareShortTermRight *= shortTermDecay;
   }
 }
 
 /** Clears the JavaScript M, S, I and LRA accumulators. The K-filter state stays. Why: resetLoudness and a CLEAR start the integration again. */
 export function clearLufsAccumulators(st: LufsState): void {
-  st.meanSquareM_L = 0;
-  st.meanSquareM_R = 0;
-  st.meanSquareS_L = 0;
-  st.meanSquareS_R = 0;
+  st.meanSquareMomentaryLeft = 0;
+  st.meanSquareMomentaryRight = 0;
+  st.meanSquareShortTermLeft = 0;
+  st.meanSquareShortTermRight = 0;
   st.sumEnergy = 0;
   st.blockCount = 0;
-  st.shortTermHist = [];
+  st.shortTermHistory = [];
   st.shortTermSorted = [];
-  st.shortTermSumZ = 0;
+  st.shortTermSumOfEnergies = 0;
   st.shortTermAge = 0;
   st.lra = 0;
 }

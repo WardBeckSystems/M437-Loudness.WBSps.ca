@@ -310,7 +310,7 @@ export class DbfsView {
   render(model: XtmModel, levels: MeterFrameTelemetry): void {
     renderFrame(this, model, levels);
     // The VU module: LEFT and RIGHT.
-    const decibels = levels.vuDb ?? [-Infinity, -Infinity];
+    const decibels = levels.vuDecibels ?? [-Infinity, -Infinity];
     this.vuNeedles.forEach((needle, needleIndex) => { const needleDecibels = decibels[needleIndex] ?? -Infinity; moveVane(needle, model.power && Number.isFinite(needleDecibels) ? needleDecibels : -30); });
   }
 }

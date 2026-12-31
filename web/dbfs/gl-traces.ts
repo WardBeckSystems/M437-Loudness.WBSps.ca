@@ -23,7 +23,7 @@ import { fadeSettings } from './trace-styles';
 import { sampleCurve } from './draw-curve';
 import { samplePhase, phaseBand, phaseColour } from './phase-plot';
 import { drawTimeAxis, timeAxisKey } from './time-axis';
-import { GlBatch, Tris } from '../../../src/views/xtm/lib/gl-batch';
+import { GlBatch, Triangles } from '../../../src/views/xtm/lib/gl-batch';
 
 /** The alpha steps of a fade gradient. Why: 16 steps of a faint fill or line show no bands. */
 const FADE_STEPS = 16;
@@ -47,8 +47,8 @@ export interface GlScope {
 /** The GPU state of each scope, or null when it has none (decided once: a canvas keeps its first kind of context). */
 const scopes = new WeakMap<DbfsView, GlScope | null>();
 /** The triangle lists, kept between frames: one for a solid paint, FADE_STEPS for a faded one. */
-const solid = new Tris();
-const steps = Array.from({ length: FADE_STEPS }, () => new Tris());
+const solid = new Triangles();
+const steps = Array.from({ length: FADE_STEPS }, () => new Triangles());
 /** The vertical positions of the phase trace. */
 let phaseVerticals: Float32Array = new Float32Array(2048);
 
@@ -77,7 +77,7 @@ export function glScope(view: DbfsView): GlScope | null {
       // The context is made in the background (asynchronous): asked at once, a new context blocked the main thread approximately
       // 200 milliseconds at launch (perf-launch --gpu). The scope draws in 2D for the first 0.6 s.
       const canvas = layerCanvas();
-      const gl = GlBatch.on(canvas, { async: true });
+      const gl = GlBatch.on(canvas, { asynchronous: true });
       if (gl) {
         const under = layerCanvas();
         parent.insertBefore(under, shownCanvas);
@@ -97,7 +97,7 @@ export function glShow(scope: GlScope | null, on: boolean): void {
   if (!scope || scope.shown === on) return;
   scope.shown = on;
   scope.under.hidden = !on;
-  scope.gl.cv.hidden = !on;
+  scope.gl.canvas.hidden = !on;
 }
 
 /**
@@ -155,7 +155,7 @@ function verticalsOf(scope: GlScope, view: DbfsView, layout: ScopeLayout, traceW
  * Adds the line segment of column c (from x to x - 1) to t. The segment is longer by half the width at each joint,
  * so that the corners close as a 2D stroke's joins do; the two ends of the trace stay butt ends.
  */
-function segment(triangles: Tris, horizontal: number, fromVertical: number, toVertical: number, width: number, first: boolean, last: boolean): void {
+function segment(triangles: Triangles, horizontal: number, fromVertical: number, toVertical: number, width: number, first: boolean, last: boolean): void {
   const rise = toVertical - fromVertical, length = Math.hypot(1, rise);
   const ex = (-1 / length) * width / 2, offsetVertical = (rise / length) * width / 2;
   const ax = first ? horizontal : horizontal - ex, ay = first ? fromVertical : fromVertical - offsetVertical;

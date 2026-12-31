@@ -16,7 +16,7 @@ const loudness = await import(join(dsp, 'loudness.ts'));
 const bad = [];
 
 /** Gives an empty LufsState (only the LRA fields). */
-const fresh = () => ({ sumEnergy: 0, blockCount: 0, shortTermHist: [], shortTermSorted: [], shortTermSumZ: 0, shortTermAge: 0, lra: 0 });
+const fresh = () => ({ sumEnergy: 0, blockCount: 0, shortTermHistory: [], shortTermSorted: [], shortTermSumOfEnergies: 0, shortTermAge: 0, lra: 0 });
 /** Pushes `sec` seconds of the value function(t) in blocks of 1024 frames at 48 kHz. */
 const play = (st, seconds, levelAt) => {
   const elapsedSeconds = 1024 / 48000;
@@ -36,7 +36,7 @@ const near = (sum, second, tolerance = 1e-9) => Math.abs(sum - second) <= tolera
 {
   const st = fresh();
   play(st, 20, () => -23);
-  if (Math.abs(st.shortTermHist.length - 200) > 1) bad.push(`steady 20 s: ${st.shortTermHist.length} values, not 200`);
+  if (Math.abs(st.shortTermHistory.length - 200) > 1) bad.push(`steady 20 s: ${st.shortTermHistory.length} values, not 200`);
   if (st.lra !== 0) bad.push(`steady: LRA ${st.lra}, not 0`);
 }
 
@@ -44,7 +44,7 @@ const near = (sum, second, tolerance = 1e-9) => Math.abs(sum - second) <= tolera
 {
   const st = fresh();
   play(st, 60, (time) => -30 + (10 * time) / 60);
-  if (!near(st.lra, reference(st.shortTermHist))) bad.push(`ramp: LRA ${st.lra} != reference ${reference(st.shortTermHist)}`);
+  if (!near(st.lra, reference(st.shortTermHistory))) bad.push(`ramp: LRA ${st.lra} != reference ${reference(st.shortTermHistory)}`);
   if (Math.abs(st.lra - 8.5) > 0.2) bad.push(`ramp: LRA ${st.lra.toFixed(2)}, not about 8.5 LU`);
 }
 
@@ -60,7 +60,7 @@ const near = (sum, second, tolerance = 1e-9) => Math.abs(sum - second) <= tolera
 {
   const st = fresh();
   play(st, 5, () => -60);
-  if (st.shortTermHist.length) bad.push(`silence: ${st.shortTermHist.length} values went in`);
+  if (st.shortTermHistory.length) bad.push(`silence: ${st.shortTermHistory.length} values went in`);
 }
 
 // 5. Maximum. 5 minimum: 400 s of random values keep 3000; the sorted copy and the LRA agree with a full sort.
@@ -69,12 +69,12 @@ const near = (sum, second, tolerance = 1e-9) => Math.abs(sum - second) <= tolera
   let seed = 7;
   const random = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
   play(st, 400, () => -40 + 25 * random());
-  if (st.shortTermHist.length !== loudness.LRA_HISTORY_MOST) bad.push(`cap: ${st.shortTermHist.length} values, not ${loudness.LRA_HISTORY_MOST}`);
-  const sorted = [...st.shortTermHist].sort((sum, second) => sum - second);
+  if (st.shortTermHistory.length !== loudness.LRA_HISTORY_MOST) bad.push(`cap: ${st.shortTermHistory.length} values, not ${loudness.LRA_HISTORY_MOST}`);
+  const sorted = [...st.shortTermHistory].sort((sum, second) => sum - second);
   if (sorted.some((value, index) => value !== st.shortTermSorted[index])) bad.push('cap: shortTermSorted is not the sorted history');
-  if (!near(st.lra, reference(st.shortTermHist), 1e-6)) bad.push(`random: LRA ${st.lra} != reference ${reference(st.shortTermHist)}`);
+  if (!near(st.lra, reference(st.shortTermHistory), 1e-6)) bad.push(`random: LRA ${st.lra} != reference ${reference(st.shortTermHistory)}`);
   loudness.clearLufsAccumulators(Object.assign(st, { stage1: [], stage2: [] }));
-  if (st.shortTermHist.length || st.shortTermSorted.length || st.shortTermSumZ || st.lra) bad.push('clear: the LRA history stays');
+  if (st.shortTermHistory.length || st.shortTermSorted.length || st.shortTermSumOfEnergies || st.lra) bad.push('clear: the LRA history stays');
 }
 
 if (bad.length) {

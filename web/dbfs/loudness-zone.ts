@@ -22,8 +22,8 @@ const HEADROOM_DECIBELS = 3;
 export function zeroVuDbfs(): number {
   // The DR's own reading (src/views/xtm-view.ts): the CARD IN or `SYST` OUT sensitivity, or the McCurdy attenuator.
   const model = (window as any).xtmModel;
-  if (!model?.lvlDb) return -18;
-  const sens: number = model.mode === 'A' ? model.lvlDb(model.a.lvl) : model.mode === 'D' ? model.lvlDb(model.d.lvl) : model.getMcCurdySensitivityDb();
+  if (!model?.levelDecibels) return -18;
+  const sens: number = model.mode === 'A' ? model.levelDecibels(model.a.lvl) : model.mode === 'D' ? model.levelDecibels(model.d.lvl) : model.getMcCurdySensitivityDecibels();
   // `SYST` OUT reads in dBFS (0 VU is at it). The others read in dBu (+4 dBu = −18 dBFS).
   return model.mode === 'D' ? sens : -18 + (sens - 4);
 }

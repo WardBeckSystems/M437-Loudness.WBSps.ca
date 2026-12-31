@@ -99,10 +99,10 @@ export function drawNtpDots(view: DbfsView, drawing: CanvasRenderingContext2D, l
     const hitRadius = 16 * pixelRatio;
     const dotRecord: VisibleNtpDot = {
       receipt,
-      x: horizontal,
-      y: dotVertical,
+      horizontalPosition: horizontal,
+      verticalPosition: dotVertical,
       radius: hitRadius,
-      ageSec: ageSeconds
+      ageSeconds: ageSeconds
     };
     view.visibleNtpDots.push(dotRecord);
 
@@ -143,7 +143,7 @@ export function drawNtpDots(view: DbfsView, drawing: CanvasRenderingContext2D, l
       drawing.textAlign = 'center';
       drawing.textBaseline = 'bottom';
 
-      const off = receipt.offsetMs;
+      const off = receipt.offsetMilliseconds;
       const kind = receipt.syncSource === 'http-date' ? 'HTTP DATE' : receipt.nrc ? 'NRC NTP' : 'NTP';
       const offText = off === null ? '' : ` (${off >= 0 ? '+' : ''}${off.toFixed(2)}ms)`;
       const badgeText = `${kind} ${receipt.status} · ${receipt.server}${offText}`;

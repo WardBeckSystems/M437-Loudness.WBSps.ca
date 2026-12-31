@@ -18,9 +18,9 @@ const [VU_DRAWING_WIDTH, VU_DRAWING_HEIGHT] = vuSize(VU_WIDTH);
  * Why: the user asked for it (user, 2026-12-06: "I would like this ... to be 2 vertical meters", "Left and Right",
  * "1 module wide").
  */
-const DBFS_VU_PANEL: Panel = { w: VU_WIDTH, top: 128, bottom: 8, items: [
-  { kind: 'vu', at: [VU_WIDTH / 4, 68], w: VU_DRAWING_WIDTH, h: VU_DRAWING_HEIGHT, meter: 'vu_l' },
-  { kind: 'vu', at: [(VU_WIDTH * 3) / 4, 68], w: VU_DRAWING_WIDTH, h: VU_DRAWING_HEIGHT, meter: 'vu_r' },
+const DBFS_VU_PANEL: Panel = { width: VU_WIDTH, top: 128, bottom: 8, items: [
+  { kind: 'vu', at: [VU_WIDTH / 4, 68], width: VU_DRAWING_WIDTH, height: VU_DRAWING_HEIGHT, meter: 'vu_l' },
+  { kind: 'vu', at: [(VU_WIDTH * 3) / 4, 68], width: VU_DRAWING_WIDTH, height: VU_DRAWING_HEIGHT, meter: 'vu_r' },
 ] };
 import { queryHudElements, bindHudTraceToggles, bindDrawerTraceToggles } from './hud-toggles';
 import { bindCaptureControls } from './capture-controls';

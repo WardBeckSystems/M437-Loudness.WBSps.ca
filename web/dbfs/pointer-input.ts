@@ -48,7 +48,7 @@ function ntpDotHit(view: DbfsView, horizontal: number, vertical: number): Visibl
   if (!view.visibleNtpDots || view.visibleNtpDots.length === 0) return null;
   for (let index = view.visibleNtpDots.length - 1; index >= 0; index--) {
     const dot = view.visibleNtpDots[index];
-    const distance = Math.hypot(horizontal - dot.x, vertical - dot.y);
+    const distance = Math.hypot(horizontal - dot.horizontalPosition, vertical - dot.verticalPosition);
     if (distance <= dot.radius) {
       return dot;
     }

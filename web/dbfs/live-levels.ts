@@ -49,9 +49,9 @@ export function extractLiveLevels(levels: MeterFrameTelemetry): LiveLevels {
   }
 
   const loudness = levels.lufs || {};
-  const liveLufsMomentary = isFinite(loudness.m) ? Math.max(-60, loudness.m) : -60;
-  const liveLufsShortTerm = isFinite(loudness.s) ? Math.max(-60, loudness.s) : -60;
-  const liveLufsIntegrated = (typeof loudness.i === 'number' && isFinite(loudness.i) && loudness.i > -60) ? loudness.i : -60;
+  const liveLufsMomentary = isFinite(loudness.momentary) ? Math.max(-60, loudness.momentary) : -60;
+  const liveLufsShortTerm = isFinite(loudness.shortTerm) ? Math.max(-60, loudness.shortTerm) : -60;
+  const liveLufsIntegrated = (typeof loudness.integrated === 'number' && isFinite(loudness.integrated) && loudness.integrated > -60) ? loudness.integrated : -60;
   const liveLra = (typeof loudness.lra === 'number' && isFinite(loudness.lra)) ? loudness.lra : 0;
   const livePhase = (levels && typeof levels.phaseCorrelation === 'number') ? levels.phaseCorrelation : 1.0;
 

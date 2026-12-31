@@ -128,7 +128,7 @@ export class NtpReceiptCardController {
   private renderContent(receipt: NtpReceipt): void {
     if (!this.element) return;
 
-    const off = receipt.offsetMs;
+    const off = receipt.offsetMilliseconds;
     const offsetText = off === null ? '—' : `${off >= 0 ? '+' : ''}${off.toFixed(3)} ms`;
     const offsetClass = off === null ? '' : Math.abs(off) < 1.0 ? 'good' : (Math.abs(off) < 10.0 ? 'warn' : 'bad');
     const badge = receipt.syncSource === 'tap' ? (receipt.nrc ? 'NRC-CNRC NTP RECEIPT' : 'NTP RECEIPT') : 'HTTP DATE CHECK';
@@ -142,9 +142,9 @@ export class NtpReceiptCardController {
         <div class="ntp-ledger-section">
           <div class="ntp-ledger-title">TIME STAMPS</div>
           <div class="ntp-ledger-grid">
-            <div class="ntp-ledger-cell"><span class="k">T1 (page sent):</span> <span class="v mono">${iso(receipt.ledger.t1ClientTx)}</span></div>
-            <div class="ntp-ledger-cell"><span class="k">Date header:</span> <span class="v mono">${iso(receipt.ledger.t2ServerRx)}</span></div>
-            <div class="ntp-ledger-cell"><span class="k">T4 (page got):</span> <span class="v mono">${iso(receipt.ledger.t4ClientRx)}</span></div>
+            <div class="ntp-ledger-cell"><span class="k">T1 (page sent):</span> <span class="v mono">${iso(receipt.ledger.clientSentAt)}</span></div>
+            <div class="ntp-ledger-cell"><span class="k">Date header:</span> <span class="v mono">${iso(receipt.ledger.serverReceivedAt)}</span></div>
+            <div class="ntp-ledger-cell"><span class="k">T4 (page got):</span> <span class="v mono">${iso(receipt.ledger.clientReceivedAt)}</span></div>
           </div>
         </div>` : '';
 
@@ -187,11 +187,11 @@ export class NtpReceiptCardController {
           </div>
           <div class="ntp-stat-box">
             <div class="ntp-stat-lbl">ROUND-TRIP (δ)</div>
-            <div class="ntp-stat-val mono">${millisecondsText(receipt.roundTripDelayMs, 2)}</div>
+            <div class="ntp-stat-val mono">${millisecondsText(receipt.roundTripDelayMilliseconds, 2)}</div>
           </div>
           <div class="ntp-stat-box">
             <div class="ntp-stat-lbl">JITTER (σ)</div>
-            <div class="ntp-stat-val mono">${receipt.jitterMs === null ? '—' : `±${receipt.jitterMs.toFixed(3)} ms`}</div>
+            <div class="ntp-stat-val mono">${receipt.jitterMilliseconds === null ? '—' : `±${receipt.jitterMilliseconds.toFixed(3)} ms`}</div>
           </div>
           <div class="ntp-stat-box">
             <div class="ntp-stat-lbl">PRECISION</div>

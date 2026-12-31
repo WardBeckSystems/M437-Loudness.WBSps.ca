@@ -23,27 +23,27 @@ export function computeLoudnessWeightingCoefficients(engine: XtmAudioEngine, sam
   const K2_shelf = shelfWarpedFrequency * shelfWarpedFrequency;
   const squareRootOfTwo = Math.SQRT2;
   const shelfNormaliser = 1 + squareRootOfTwo * shelfWarpedFrequency + K2_shelf;
-  engine.kShelf_b0 = (shelfGain + squareRootOfTwo * Math.sqrt(shelfGain) * shelfWarpedFrequency + K2_shelf) / shelfNormaliser;
-  engine.kShelf_b1 = 2 * (K2_shelf - shelfGain) / shelfNormaliser;
-  engine.kShelf_b2 = (shelfGain - squareRootOfTwo * Math.sqrt(shelfGain) * shelfWarpedFrequency + K2_shelf) / shelfNormaliser;
-  engine.kShelf_a1 = 2 * (K2_shelf - 1) / shelfNormaliser;
-  engine.kShelf_a2 = (1 - squareRootOfTwo * shelfWarpedFrequency + K2_shelf) / shelfNormaliser;
+  engine.shelfFilterFeedforward0 = (shelfGain + squareRootOfTwo * Math.sqrt(shelfGain) * shelfWarpedFrequency + K2_shelf) / shelfNormaliser;
+  engine.shelfFilterFeedforward1 = 2 * (K2_shelf - shelfGain) / shelfNormaliser;
+  engine.shelfFilterFeedforward2 = (shelfGain - squareRootOfTwo * Math.sqrt(shelfGain) * shelfWarpedFrequency + K2_shelf) / shelfNormaliser;
+  engine.shelfFilterFeedback1 = 2 * (K2_shelf - 1) / shelfNormaliser;
+  engine.shelfFilterFeedback2 = (1 - squareRootOfTwo * shelfWarpedFrequency + K2_shelf) / shelfNormaliser;
 
   const highPassCornerFrequency = 38.13547087602444;
   const highPassQuality = 0.5003270373238773;
   const highPassWarpedFrequency = Math.tan(Math.PI * highPassCornerFrequency / sampleRate);
   const K2_hp = highPassWarpedFrequency * highPassWarpedFrequency;
   const a0_hp = 1 + (highPassWarpedFrequency / highPassQuality) + K2_hp;
-  engine.kHp_b0 = 1.0 / a0_hp;
-  engine.kHp_b1 = -2.0 / a0_hp;
-  engine.kHp_b2 = 1.0 / a0_hp;
-  engine.kHp_a1 = 2 * (K2_hp - 1) / a0_hp;
-  engine.kHp_a2 = (1 - (highPassWarpedFrequency / highPassQuality) + K2_hp) / a0_hp;
+  engine.highPassFilterFeedforward0 = 1.0 / a0_hp;
+  engine.highPassFilterFeedforward1 = -2.0 / a0_hp;
+  engine.highPassFilterFeedforward2 = 1.0 / a0_hp;
+  engine.highPassFilterFeedback1 = 2 * (K2_hp - 1) / a0_hp;
+  engine.highPassFilterFeedback2 = (1 - (highPassWarpedFrequency / highPassQuality) + K2_hp) / a0_hp;
 }
 
 /** Filters one sample through K-weighting stage 1 (the high shelf). Why: js-levels filters each sample before the LUFS (Loudness Units relative to Full Scale) integrator. */
 export function shelfFilterStep(engine: XtmAudioEngine, state: BiquadState, sample: number): number {
-  const filtered = engine.kShelf_b0 * sample + engine.kShelf_b1 * state.x1 + engine.kShelf_b2 * state.x2 - engine.kShelf_a1 * state.y1 - engine.kShelf_a2 * state.y2;
+  const filtered = engine.shelfFilterFeedforward0 * sample + engine.shelfFilterFeedforward1 * state.x1 + engine.shelfFilterFeedforward2 * state.x2 - engine.shelfFilterFeedback1 * state.y1 - engine.shelfFilterFeedback2 * state.y2;
   state.x2 = state.x1; state.x1 = sample;
   state.y2 = state.y1; state.y1 = filtered;
   return filtered;
@@ -51,7 +51,7 @@ export function shelfFilterStep(engine: XtmAudioEngine, state: BiquadState, samp
 
 /** Filters one sample through K-weighting stage 2 (the RLB high pass). Why: the second stage of the BS.1770 filter. */
 export function highPassFilterStep(engine: XtmAudioEngine, state: BiquadState, sample: number): number {
-  const filtered = engine.kHp_b0 * sample + engine.kHp_b1 * state.x1 + engine.kHp_b2 * state.x2 - engine.kHp_a1 * state.y1 - engine.kHp_a2 * state.y2;
+  const filtered = engine.highPassFilterFeedforward0 * sample + engine.highPassFilterFeedforward1 * state.x1 + engine.highPassFilterFeedforward2 * state.x2 - engine.highPassFilterFeedback1 * state.y1 - engine.highPassFilterFeedback2 * state.y2;
   state.x2 = state.x1; state.x1 = sample;
   state.y2 = state.y1; state.y1 = filtered;
   return filtered;

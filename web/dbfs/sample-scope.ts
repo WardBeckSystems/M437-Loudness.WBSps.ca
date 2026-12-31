@@ -71,7 +71,7 @@ export function drawSampleScope(view: DbfsView, layout: ScopeLayout): void {
   while (count * 2 <= TAP_SIZE / 2 && layout.plotWidth / (count * 2) >= 5 * pixelRatio) count *= 2;
 
   // The trigger: the last rising zero crossing of Channel A that has n samples after it.
-  const { l: left, r: right, rate } = tapData;
+  const { left: left, right: right, rate } = tapData;
   let start = TAP_SIZE - count;
   for (let index = TAP_SIZE - count; index > 0; index--) {
     if (left[index - 1] < 0 && left[index] >= 0) { start = index; break; }

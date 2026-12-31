@@ -10,6 +10,16 @@ import type { NtpReceipt } from '../../../src/time/ntp-types';
 import { ntpService } from '../../../src/time/ntp-service';
 import { escapeMarkup } from '../../../src/core/escape-markup';
 
+/** The keys that the copied receipt keeps (a format people read and paste, so it is not renamed). */
+const COPIED_KEYS: Record<string, string> = {
+  offsetMilliseconds: 'offsetMs', roundTripDelayMilliseconds: 'roundTripDelayMs', jitterMilliseconds: 'jitterMs',
+  clientSentAt: 't1ClientTx', serverReceivedAt: 't2ServerRx', serverSentAt: 't3ServerTx', clientReceivedAt: 't4ClientRx',
+};
+/** Writes each object of a receipt with the copied keys, in the same order. */
+const asCopiedKeys = (_key: string, value: unknown): unknown => (value && typeof value === 'object'
+  ? Object.fromEntries(Object.entries(value).map(([name, field]) => [COPIED_KEYS[name] ?? name, field]))
+  : value);
+
 /**
  * Controls the NTP receipt card on the scope (floating or pinned).
  *
@@ -228,7 +238,7 @@ ${ledger}
     if (copyButton) {
       copyButton.addEventListener('click', async () => {
         try {
-          await navigator.clipboard.writeText(JSON.stringify(receipt, null, 2));
+          await navigator.clipboard.writeText(JSON.stringify(receipt, asCopiedKeys, 2));
           copyButton.textContent = '✓ Copied!';
           setTimeout(() => { if (copyButton) copyButton.textContent = '📋 Copy JSON'; }, 1800);
         } catch {

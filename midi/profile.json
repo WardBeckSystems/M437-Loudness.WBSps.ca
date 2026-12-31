@@ -16,5 +16,54 @@
     "Loudness Scope",
     "Loudness VU"
   ],
-  "devices": []
+  "devices": [
+    {
+      "plugin": "inputs",
+      "bucket": "CONTROL",
+      "bucket_identifier": 19,
+      "profile_identifier": [
+        "7D",
+        "00",
+        "00",
+        "13",
+        "01"
+      ],
+      "resources": [
+        "ResourceList",
+        "DeviceInfo",
+        "X-State",
+        "X-ParameterList",
+        "X-Blocks"
+      ],
+      "parameters": [
+        {
+          "path": "inputs/views/loudness/source",
+          "group": "input",
+          "kind": "text"
+        },
+        {
+          "path": "inputs/views/loudness/state",
+          "group": "input",
+          "kind": "enum",
+          "options": [
+            "null",
+            "connected",
+            "silent",
+            "active"
+          ]
+        },
+        {
+          "path": "inputs/views/loudness/level_db",
+          "group": "input",
+          "kind": "number",
+          "min": -120.0,
+          "max": 24.0,
+          "step": 1.0,
+          "unit": "dB"
+        }
+      ],
+      "blocks": [],
+      "connections": []
+    }
+  ]
 }

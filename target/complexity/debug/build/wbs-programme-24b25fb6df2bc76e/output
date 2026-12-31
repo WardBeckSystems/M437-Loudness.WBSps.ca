@@ -1,2 +1,0 @@
-cargo:rerun-if-changed=/tmp/claude-1000/s/713423909503/scratchpad/small/M437-Loudness.WBSps.ca/rust/src
-cargo:rerun-if-changed=/tmp/claude-1000/s/713423909503/scratchpad/small/M437-Loudness.WBSps.ca/rust/src/plugin.rs

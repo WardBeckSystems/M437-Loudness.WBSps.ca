@@ -45,6 +45,8 @@ use std::time::Instant;
 pub const DIALNORM_DEFAULT: u8 = 24;
 /// A flow not asked for this long is forgotten, seconds.
 const FORGET_SECONDS: u64 = 600;
+/// The most flows measured at once. Why: each one has a programme in memory and a reader.
+const MOST_METERS: usize = 32;
 
 /// The measure of one flow.
 #[derive(Default)]
@@ -119,6 +121,9 @@ pub fn status(flow: Option<&str>) -> Value {
         let shared = wbs_rackio::lock(state());
         (flow.filter(|asked| !asked.is_empty()).unwrap_or(&shared.flow).to_string(), shared.dialnorm)
     };
+    if let Err(error) = flow_id(&json!(flow)) {
+        return json!({"model": "M437", "flow": "", "state": "ERROR", "error": error, "dialnorm": set, "now": wbs_common::now_seconds()});
+    }
     // Outside the lock: the codec plugin may be another process.
     let sent = if flow.is_empty() { None } else { sent_dialnorm(&flow) };
     let mut shared = wbs_rackio::lock(state());
@@ -127,6 +132,10 @@ pub fn status(flow: Option<&str>) -> Value {
     let error = shared.error.clone();
     if flow.is_empty() {
         return json!({"model": "M437", "flow": "", "state": "OFF", "error": error, "dialnorm": set, "now": wbs_common::now_seconds()});
+    }
+    // the flow that the XTM meters always has its place
+    if !shared.meters.contains_key(&flow) && shared.meters.len() >= MOST_METERS && flow != shared.flow {
+        return json!({"model": "M437", "flow": flow, "state": "ERROR", "error": format!("{MOST_METERS} flows are measured: no more"), "dialnorm": set, "now": wbs_common::now_seconds()});
     }
     let meter = shared.meter(&flow);
     meter.asked = Some(now);
@@ -194,5 +203,13 @@ mod tests {
         assert!(wbs_rackio::lock(state()).meters.contains_key("wbs-test-a") && wbs_rackio::lock(state()).meters.contains_key("wbs-test-b"));
         assert_eq!(status(None)["flow"], "wbs-test-a");
         assert!(post(&object(json!({"dialnorm": 0}))).is_err() && post(&object(json!({"flow": "a/b"}))).is_err());
+        // a wrong flow has no meter, and a page that asks for one flow after the other gets no more than the limit
+        assert_eq!(status(Some("../a"))["state"], "ERROR");
+        for number in 0..MOST_METERS + 10 {
+            status(Some(&format!("wbs-test-many-{number}")));
+        }
+        assert_eq!(wbs_rackio::lock(state()).meters.len(), MOST_METERS);
+        assert_eq!(status(Some("wbs-test-one-more"))["state"], "ERROR");
+        assert_eq!(status(None)["state"], "RESTING", "the flow of the XTM");
     }
 }

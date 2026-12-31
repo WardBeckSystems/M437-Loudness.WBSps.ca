@@ -89,6 +89,126 @@ The **M437** loudness meter of the Ward-Beck XTM: how loud a sound is to the ear
 The XTM shows the scope under **ANALYZERS → LOUDNESS**. The browser measures the momentary, short-term
 and integrated LUFS. The Audio Tap measures only the PROGRAMME loudness (see below).
 
+## Manual
+
+<!-- made:manual -->
+The same manual is in the console: put the pointer on the module and press **?**.
+
+### M437 Loudness Scope
+
+#### What it is for
+
+The M437 draws the level and the loudness of the programme over time. Use it to line up with other equipment, to keep a programme at its loudness target and to see where a peak came from.
+
+#### How it works
+
+The page measures the sound that the console meters and draws it from left to right on a scale of −60 to +6 dBFS. The newest sound is at one edge, and the past moves away. Next to the channels, it draws the loudness in three speeds: M over 400 ms, S over 3 s and I over the full programme since CLEAR. The lime line at −18 dBFS is 0 VU. The two parts, SCALE and LOUDNESS, are one instrument.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **SCALE** | Shows the marks from −60 to +6 dBFS in steps of 6 dB, with words at the important levels: SUM MAX, PEAK, 0 VU and BROADCAST. |
+| 2 | **Chart** | On the wide LOUDNESS module, beside SCALE. Shows the traces of CH A, CH B, L + R, L − R, M, S and I over time. The orange zone is the VU RANGE of the POD-22. Turn the wheel over the lime line to change the time, from 10 s to 5 min. It starts at 60 s. |
+| 3 | **Trace boxes** | In the window of readings on the chart. Show or hide each trace: CH A, CH B, L + R, L − R, M, S and I. |
+| 4 | **LRA, MAX and CLIPS** | In the window of readings on the chart. Show the loudness range, the highest level and the number of clips. |
+| 5 | **Dock key** | In the window of readings on the chart. Puts the window of readings at the side of the chart or lets it float. Drag its top bar to move it. |
+| 6 | **Clock** | On the wide LOUDNESS module, beside SCALE. Shows the time of the newest sound. Push it to open a clock over the full screen. |
+| 7 | **M437 key** | At the top right of the wide LOUDNESS module. Opens and closes the settings of the chart. |
+| 8 | **TIME SCALE** | In the settings: push the M437 at the top right of the chart. Selects how the time runs across the chart: LOG, SUPER LOG, LINEAR or SAMPLES. It starts at LOG, which gives the newest sound more room. |
+| 9 | **LENGTH** | In the settings: push the M437 at the top right of the chart. Sets how many seconds the chart shows. |
+| 10 | **CLEAR** | In the settings: push the M437 at the top right of the chart. Empties the chart and starts I again. |
+| 11 | **LOG WARP** | In the settings: push the M437 at the top right of the chart. Sets how strongly LOG stretches the newest sound. |
+| 12 | **SPEED** | In the settings: push the M437 at the top right of the chart. Sets how often the chart takes a new column. A higher speed shows more detail and needs more of the computer. |
+| 13 | **FADE** | In the settings: push the M437 at the top right of the chart. Turns the fade of the older sound on or off, with a knob for its amount. |
+| 14 | **STANDARD** | In the settings: push the M437 at the top right of the chart. Selects the target. ATSC A/85 is −24 LKFS ±2 with a peak limit of −2 dBTP. EBU R128 is −23 LUFS with a peak limit of −1 dBTP. It starts at ATSC A/85. |
+| 15 | **CHART** | In the settings: push the M437 at the top right of the chart. Turns parts of the chart on and off: PHASE PLOT, CEILING, FLOATING and CROSSHAIR. |
+| 16 | **TELEMETRY** | In the settings: push the M437 at the top right of the chart. Saves the measurements: EXPORT CSV, TRANSIENT LOG and HOURLY. |
+
+#### How to measure the loudness of a programme
+
+1. Hold the key of INPUT 1 to open the list of inputs.
+2. Pick the source that you want to see.
+3. Push the M437 key to open the settings.
+4. Select your target at STANDARD.
+5. Push CLEAR at the moment when the programme starts.
+6. Close the settings and play the programme to its end.
+7. Read the trace I at the end.
+
+**Result:** I is the loudness of the full programme. It must be at the target of the STANDARD.
+
+#### How to line up with a tone
+
+1. Ask the sender for a steady tone at the line-up level.
+2. Hold the key of INPUT 1 and pick the feed.
+3. Look at the traces of CH A and CH B on the Chart.
+4. Turn the gain of the feed until both traces lie on the lime line.
+
+**Result:** The tone is at −18 dBFS, which is 0 VU on the meters of the console.
+
+#### How to find where a clip came from
+
+1. Look at CLIPS after the programme.
+2. Turn the wheel over the lime line until the full time shows.
+3. Look for a peak that touches the top of the scale.
+
+**Result:** The place on the Chart gives the time of the clip.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| The traces lie at the bottom of the chart. | No input is selected, or the source is silent. | Hold the key of INPUT 1 and pick a source that plays. |
+| I does not agree with the loudness of the programme. | I counts all sound since the last CLEAR, also the line-up tone. | Push CLEAR when the programme starts. |
+| I does not move during a quiet part. | The measurement leaves out silence and very quiet sound. | This is correct for the standard. Wait for the programme. |
+
+#### Good to know
+
+- LKFS and LUFS are two names for the same unit of loudness.
+- A caption of the M5040C also shows on the chart, at the time when it was said.
+
+### M437 Loudness VU
+
+#### What it is for
+
+This part of the M437 has two upright VU meters, LEFT and RIGHT, and the two DR keys. Use it when the bucket stands alone on the screen and the large dials do not show.
+
+#### How it works
+
+The meters show the same metered sound as the dials above the buckets. 0 VU is −18 dBFS. DR adds gain in front of the meters only: the sound does not change. The part shows in the APK.audio look, or when the bucket is alone on the screen.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **LEFT and RIGHT** | Show the level of the left and of the right channel in VU. |
+| 2 | **DR ▲ and ▼** | Make the meters more or less sensitive in steps of 1 dB, or 6 dB with Shift. The range is −50 to +30 dB. |
+| 3 | **DR value** | Shows the gain that DR adds, in dB. At 0 the meters show the true level. |
+
+#### How to read a quiet source
+
+1. Hold the key of INPUT 1 to open the list of inputs.
+2. Pick the source that you want to see.
+3. Push DR ▲ until the needles stand in the middle of the scale.
+4. Subtract the DR value from the level that the needles show.
+
+**Result:** You know the true level of the quiet source.
+
+#### How to go back to the true level
+
+1. Look at the DR value.
+2. Push DR ▲ or ▼ until the DR value is 0.
+
+**Result:** 0 VU is −18 dBFS again.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| The needles stand too high, but the sound is quiet. | DR adds gain to the meters. | Push DR ▼ until the DR value is 0. |
+| You do not find this part in the bucket. | It shows only in the APK.audio look, or when the bucket is alone. | Read the M405 dials above the buckets instead. |
+<!-- /made:manual -->
+
 ## Front
 
 <!-- made:front -->

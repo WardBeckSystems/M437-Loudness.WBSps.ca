@@ -1,0 +1,234 @@
+{
+  "modules": [
+    {
+      "model": "M437",
+      "name": "Loudness Scope",
+      "purpose": "The M437 draws the level and the loudness of the programme over time. Use it to line up with other equipment, to keep a programme at its loudness target and to see where a peak came from.",
+      "works": "The page measures the sound that the console meters and draws it from left to right on a scale of −60 to +6 dBFS. The newest sound is at one edge, and the past moves away. Next to the channels, it draws the loudness in three speeds: M over 400 ms, S over 3 s and I over the full programme since CLEAR. The lime line at −18 dBFS is 0 VU. The two parts, SCALE and LOUDNESS, are one instrument.",
+      "controls": [
+        {
+          "name": "SCALE",
+          "does": "Shows the marks from −60 to +6 dBFS in steps of 6 dB, with words at the important levels: SUM MAX, PEAK, 0 VU and BROADCAST.",
+          "match": [
+            ".dbfs-frame-scale",
+            ".dbfs-foot",
+            "SCALE"
+          ]
+        },
+        {
+          "name": "Chart",
+          "where": "On the wide LOUDNESS module, beside SCALE",
+          "does": "Shows the traces of CH A, CH B, L + R, L − R, M, S and I over time. The orange zone is the VU RANGE of the POD-22. Turn the wheel over the lime line to change the time, from 10 s to 5 min. It starts at 60 s.",
+          "match": [
+            "#dbfsCanvas"
+          ]
+        },
+        {
+          "name": "Trace boxes",
+          "where": "In the window of readings on the chart",
+          "does": "Show or hide each trace: CH A, CH B, L + R, L − R, M, S and I.",
+          "match": [
+            "#hudChkChA",
+            "#hudChkChB",
+            "#hudChkSum"
+          ]
+        },
+        {
+          "name": "LRA, MAX and CLIPS",
+          "where": "In the window of readings on the chart",
+          "does": "Show the loudness range, the highest level and the number of clips.",
+          "match": [
+            "#dbfsHoverHud"
+          ]
+        },
+        {
+          "name": "Dock key",
+          "where": "In the window of readings on the chart",
+          "does": "Puts the window of readings at the side of the chart or lets it float. Drag its top bar to move it.",
+          "match": [
+            "#btnDockHud"
+          ]
+        },
+        {
+          "name": "Clock",
+          "where": "On the wide LOUDNESS module, beside SCALE",
+          "does": "Shows the time of the newest sound. Push it to open a clock over the full screen.",
+          "match": [
+            "#btnTimelineNowTime"
+          ]
+        },
+        {
+          "name": "M437 key",
+          "where": "At the top right of the wide LOUDNESS module",
+          "does": "Opens and closes the settings of the chart.",
+          "match": [
+            ".dbfs-frame-graph .wbs-mod-top"
+          ]
+        },
+        {
+          "name": "TIME SCALE",
+          "where": "In the settings: push the M437 at the top right of the chart",
+          "does": "Selects how the time runs across the chart: LOG, SUPER LOG, LINEAR or SAMPLES. It starts at LOG, which gives the newest sound more room."
+        },
+        {
+          "name": "LENGTH",
+          "where": "In the settings: push the M437 at the top right of the chart",
+          "does": "Sets how many seconds the chart shows."
+        },
+        {
+          "name": "CLEAR",
+          "where": "In the settings: push the M437 at the top right of the chart",
+          "does": "Empties the chart and starts I again."
+        },
+        {
+          "name": "LOG WARP",
+          "where": "In the settings: push the M437 at the top right of the chart",
+          "does": "Sets how strongly LOG stretches the newest sound."
+        },
+        {
+          "name": "SPEED",
+          "where": "In the settings: push the M437 at the top right of the chart",
+          "does": "Sets how often the chart takes a new column. A higher speed shows more detail and needs more of the computer."
+        },
+        {
+          "name": "FADE",
+          "where": "In the settings: push the M437 at the top right of the chart",
+          "does": "Turns the fade of the older sound on or off, with a knob for its amount."
+        },
+        {
+          "name": "STANDARD",
+          "where": "In the settings: push the M437 at the top right of the chart",
+          "does": "Selects the target. ATSC A/85 is −24 LKFS ±2 with a peak limit of −2 dBTP. EBU R128 is −23 LUFS with a peak limit of −1 dBTP. It starts at ATSC A/85."
+        },
+        {
+          "name": "CHART",
+          "where": "In the settings: push the M437 at the top right of the chart",
+          "does": "Turns parts of the chart on and off: PHASE PLOT, CEILING, FLOATING and CROSSHAIR."
+        },
+        {
+          "name": "TELEMETRY",
+          "where": "In the settings: push the M437 at the top right of the chart",
+          "does": "Saves the measurements: EXPORT CSV, TRANSIENT LOG and HOURLY."
+        }
+      ],
+      "tasks": [
+        {
+          "title": "measure the loudness of a programme",
+          "steps": [
+            "Hold the key of INPUT 1 to open the list of inputs.",
+            "Pick the source that you want to see.",
+            "Push the M437 key to open the settings.",
+            "Select your target at STANDARD.",
+            "Push CLEAR at the moment when the programme starts.",
+            "Close the settings and play the programme to its end.",
+            "Read the trace I at the end."
+          ],
+          "result": "I is the loudness of the full programme. It must be at the target of the STANDARD."
+        },
+        {
+          "title": "line up with a tone",
+          "steps": [
+            "Ask the sender for a steady tone at the line-up level.",
+            "Hold the key of INPUT 1 and pick the feed.",
+            "Look at the traces of CH A and CH B on the Chart.",
+            "Turn the gain of the feed until both traces lie on the lime line."
+          ],
+          "result": "The tone is at −18 dBFS, which is 0 VU on the meters of the console."
+        },
+        {
+          "title": "find where a clip came from",
+          "steps": [
+            "Look at CLIPS after the programme.",
+            "Turn the wheel over the lime line until the full time shows.",
+            "Look for a peak that touches the top of the scale."
+          ],
+          "result": "The place on the Chart gives the time of the clip."
+        }
+      ],
+      "faults": [
+        {
+          "sign": "The traces lie at the bottom of the chart.",
+          "cause": "No input is selected, or the source is silent.",
+          "remedy": "Hold the key of INPUT 1 and pick a source that plays."
+        },
+        {
+          "sign": "I does not agree with the loudness of the programme.",
+          "cause": "I counts all sound since the last CLEAR, also the line-up tone.",
+          "remedy": "Push CLEAR when the programme starts."
+        },
+        {
+          "sign": "I does not move during a quiet part.",
+          "cause": "The measurement leaves out silence and very quiet sound.",
+          "remedy": "This is correct for the standard. Wait for the programme."
+        }
+      ],
+      "notes": [
+        "LKFS and LUFS are two names for the same unit of loudness.",
+        "A caption of the M5040C also shows on the chart, at the time when it was said."
+      ]
+    },
+    {
+      "model": "M437",
+      "name": "Loudness VU",
+      "purpose": "This part of the M437 has two upright VU meters, LEFT and RIGHT, and the two DR keys. Use it when the bucket stands alone on the screen and the large dials do not show.",
+      "works": "The meters show the same metered sound as the dials above the buckets. 0 VU is −18 dBFS. DR adds gain in front of the meters only: the sound does not change. The part shows in the APK.audio look, or when the bucket is alone on the screen.",
+      "controls": [
+        {
+          "name": "LEFT and RIGHT",
+          "does": "Show the level of the left and of the right channel in VU.",
+          "match": [
+            ".ir-vu",
+            ".ir-vu-lamp",
+            ".wbs-mod-meter"
+          ]
+        },
+        {
+          "name": "DR ▲ and ▼",
+          "does": "Make the meters more or less sensitive in steps of 1 dB, or 6 dB with Shift. The range is −50 to +30 dB.",
+          "match": [
+            "[data-dr]"
+          ]
+        },
+        {
+          "name": "DR value",
+          "does": "Shows the gain that DR adds, in dB. At 0 the meters show the true level.",
+          "match": [
+            ".dbfs-dr-val"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "title": "read a quiet source",
+          "steps": [
+            "Hold the key of INPUT 1 to open the list of inputs.",
+            "Pick the source that you want to see.",
+            "Push DR ▲ until the needles stand in the middle of the scale.",
+            "Subtract the DR value from the level that the needles show."
+          ],
+          "result": "You know the true level of the quiet source."
+        },
+        {
+          "title": "go back to the true level",
+          "steps": [
+            "Look at the DR value.",
+            "Push DR ▲ or ▼ until the DR value is 0."
+          ],
+          "result": "0 VU is −18 dBFS again."
+        }
+      ],
+      "faults": [
+        {
+          "sign": "The needles stand too high, but the sound is quiet.",
+          "cause": "DR adds gain to the meters.",
+          "remedy": "Push DR ▼ until the DR value is 0."
+        },
+        {
+          "sign": "You do not find this part in the bucket.",
+          "cause": "It shows only in the APK.audio look, or when the bucket is alone.",
+          "remedy": "Read the M405 dials above the buckets instead."
+        }
+      ]
+    }
+  ]
+}

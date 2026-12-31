@@ -1,4 +1,4 @@
-# Test results: Loudness.WBSps.ca
+# Test results: SUB MODULE - Loudness.WBSps.ca
 
 Written by a real run of the tests (tools/proofs.mjs, format 1). Do not edit. A result counts only while its fingerprint matches the files; a skipped check is not a pass.
 
@@ -6,10 +6,10 @@ Written by a real run of the tests (tools/proofs.mjs, format 1). Do not edit. A 
 
 | Check | Result | Date (UTC) | Fingerprint | XTM commit | Note |
 |---|---|---|---|---|---|
-| api | SKIPPED | 2026-12-28T10:01:27Z | ac81b5f23296 | 79035fb456 | --no-api |
-| checks | PASS | 2026-12-28T10:01:27Z | ac81b5f23296 | 79035fb456 | 3 ran |
-| golden | PASS | 2026-12-28T10:01:27Z | ac81b5f23296 | 79035fb456 | 1 view(s) as stored |
-| links | PASS | 2026-12-28T10:01:27Z | ac81b5f23296 | 79035fb456 | 4 pages, 84 links, external skipped |
-| rust | SKIPPED | 2026-12-28T10:01:27Z | ac81b5f23296 | 79035fb456 | --no-rust |
+| api | SKIPPED | 2026-12-31T19:35:15Z | 88947c60e69d | d7595f9c86 | --no-api |
+| checks | PASS | 2026-12-31T23:39:49Z | 88947c60e69d | 882f8b4890 | 5 ran |
+| golden | PASS | 2026-12-31T23:39:49Z | 88947c60e69d | 882f8b4890 | 1 view(s) as stored |
+| links | PASS | 2026-12-31T23:39:49Z | 88947c60e69d | 882f8b4890 | 5 pages (built-in check: relative paths; no anchors, no outside hosts) |
+| rust | SKIPPED | 2026-12-31T19:35:15Z | 88947c60e69d | d7595f9c86 | --no-rust |
 
 Tool versions of the last run: {"node":"24.11","chrome":"159","vite":"8.3.8"}

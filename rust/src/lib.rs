@@ -126,7 +126,7 @@ pub fn status(flow: Option<&str>) -> Value {
     shared.meters.retain(|_, meter| meter.asked.is_some_and(|asked| now.duration_since(asked).as_secs() < FORGET_SECONDS));
     let error = shared.error.clone();
     if flow.is_empty() {
-        return json!({"model": "M437", "flow": "", "state": "OFF", "error": error, "dialnorm": set, "now": wbs_common::now_f64()});
+        return json!({"model": "M437", "flow": "", "state": "OFF", "error": error, "dialnorm": set, "now": wbs_common::now_seconds()});
     }
     let meter = shared.meter(&flow);
     meter.asked = Some(now);
@@ -144,7 +144,7 @@ pub fn status(flow: Option<&str>) -> Value {
         "dialnorm_for": gate::dialnorm_for(reading.programme), "agree": gate::agrees(dialnorm, reading.programme),
         "marks": meter.programme.speech.iter().map(|(start, end)| json!([(start * 10.0).round() / 10.0, (end * 10.0).round() / 10.0])).collect::<Vec<_>>(),
         "history": meter.programme.history.iter().map(|(time, loudness)| json!([time.round(), rounded_to_tenth(*loudness)])).collect::<Vec<_>>(),
-        "now": wbs_common::now_f64(),
+        "now": wbs_common::now_seconds(),
     })
 }
 

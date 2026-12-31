@@ -7,8 +7,8 @@ use crate::{kweight, state};
 use std::collections::HashMap;
 use std::sync::mpsc::{sync_channel, Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
-use wbs_rackio::{lock, Reader, MAX_BLOCK, MAX_CHANNELS};
-use wbs_speech::cut::{Cutter, Phrase, To16k};
+use wbs_rackio::{lock, Reader, MAXIMUM_BLOCK, MAXIMUM_CHANNELS};
+use wbs_speech::cut::{Cutter, Phrase, To16Kilohertz};
 use wbs_speech::model::Model;
 use wbs_speech::whisper::{pool, Ear};
 
@@ -44,7 +44,7 @@ pub struct Measure {
     /// The same for the Lo/Ro downmix of a 5.1 flow (L R C LFE (Low-Frequency Effects) Ls Rs), A/85 5.2.7.
     downmix_part: f64,
     downmix_parts: Vec<f64>,
-    to_16_kilohertz: To16k,
+    to_16_kilohertz: To16Kilohertz,
     cutter: Cutter,
 }
 
@@ -59,7 +59,7 @@ impl Measure {
             parts: Vec::new(),
             downmix_part: 0.0,
             downmix_parts: Vec::new(),
-            to_16_kilohertz: To16k::new(rate),
+            to_16_kilohertz: To16Kilohertz::new(rate),
             cutter: Cutter::default(),
         }
     }
@@ -124,7 +124,7 @@ struct Open {
 
 impl Open {
     fn new(flow: &str) -> Option<Open> {
-        let reader = Reader::open(flow).filter(|reader| (1..=MAX_CHANNELS).contains(&reader.channels()))?;
+        let reader = Reader::open(flow).filter(|reader| (1..=MAXIMUM_CHANNELS).contains(&reader.channels()))?;
         let cursor = reader.head().unwrap_or(0);
         let measure = Measure::new(reader.rate(), reader.channels());
         Some(Open { reader, cursor, measure })
@@ -132,19 +132,19 @@ impl Open {
     /// Reads what is new: gives the 400 millisecond blocks and the phrases that ended.
     fn read(&mut self) -> (Vec<Block>, Vec<Phrase>) {
         let (mut blocks, mut phrases) = (Vec::new(), Vec::new());
-        let ring_length = self.reader.len().max(1);
+        let ring_length = self.reader.ring_length().max(1);
         let Some(head) = self.reader.head() else { return (blocks, phrases) };
         let rate = self.reader.rate().max(1) as f64;
         let mut left = (head + ring_length - self.cursor) % ring_length;
         if left > ring_length / 5 * 4 {
-            (self.cursor, left) = ((head + ring_length - MAX_BLOCK) % ring_length, MAX_BLOCK);
+            (self.cursor, left) = ((head + ring_length - MAXIMUM_BLOCK) % ring_length, MAXIMUM_BLOCK);
         }
         while left > 0 {
-            let frame_count = left.min(MAX_BLOCK);
+            let frame_count = left.min(MAXIMUM_BLOCK);
             let block = self.reader.read(self.cursor, frame_count);
             self.cursor = (self.cursor + frame_count) % ring_length;
             left -= frame_count;
-            let (new_blocks, new_phrases) = self.measure.push(&block, wbs_common::now_f64() - left as f64 / rate);
+            let (new_blocks, new_phrases) = self.measure.push(&block, wbs_common::now_seconds() - left as f64 / rate);
             blocks.extend(new_blocks);
             phrases.extend(new_phrases);
         }
@@ -192,7 +192,7 @@ pub(crate) fn run() {
                 let meter = shared.meter(flow);
                 if meter.epoch == *epoch {
                     blocks.into_iter().for_each(|(end_time, mean_square, downmix)| meter.programme.block_with(end_time, mean_square, downmix));
-                    meter.programme.settle(wbs_common::now_f64());
+                    meter.programme.settle(wbs_common::now_seconds());
                     if meter.state == "NO FLOW" || meter.state == "RESTING" {
                         meter.state = "LISTENING";
                     }

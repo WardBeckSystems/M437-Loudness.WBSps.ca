@@ -16,29 +16,33 @@ import type { BiquadState } from '../../../src/audio/engine/types';
  * Why: the coefficients change with the sample rate. The engine calls it when the audio context starts.
  */
 export function computeLoudnessWeightingCoefficients(engine: XtmAudioEngine, sampleRate: number): void {
-  const shelfGainDecibels = 3.9998438;
-  const shelfCornerFrequency = 1681.9744509555319;
+  // The same values as assembly/kweighting/constants.ts and rust/src/kweight.rs: the BS.1770-4 filters at 48 kHz.
+  const shelfGainDecibels = 3.999843853973347;
+  const shelfCornerFrequency = 1681.974450955533;
+  const shelfQualityFactor = 0.7071752369554196;
   const shelfGain = Math.pow(10, shelfGainDecibels / 20);
+  const shelfBandGain = Math.pow(shelfGain, 0.4996667741545416);
   const shelfWarpedFrequency = Math.tan(Math.PI * shelfCornerFrequency / sampleRate);
-  const K2_shelf = shelfWarpedFrequency * shelfWarpedFrequency;
-  const squareRootOfTwo = Math.SQRT2;
-  const shelfNormaliser = 1 + squareRootOfTwo * shelfWarpedFrequency + K2_shelf;
-  engine.shelfFilterFeedforward0 = (shelfGain + squareRootOfTwo * Math.sqrt(shelfGain) * shelfWarpedFrequency + K2_shelf) / shelfNormaliser;
-  engine.shelfFilterFeedforward1 = 2 * (K2_shelf - shelfGain) / shelfNormaliser;
-  engine.shelfFilterFeedforward2 = (shelfGain - squareRootOfTwo * Math.sqrt(shelfGain) * shelfWarpedFrequency + K2_shelf) / shelfNormaliser;
-  engine.shelfFilterFeedback1 = 2 * (K2_shelf - 1) / shelfNormaliser;
-  engine.shelfFilterFeedback2 = (1 - squareRootOfTwo * shelfWarpedFrequency + K2_shelf) / shelfNormaliser;
+  const shelfWarpedSquare = shelfWarpedFrequency * shelfWarpedFrequency;
+  const shelfDamping = shelfWarpedFrequency / shelfQualityFactor;
+  const shelfNormaliser = 1 + shelfDamping + shelfWarpedSquare;
+  engine.shelfFilterFeedforward0 = (shelfGain + shelfBandGain * shelfDamping + shelfWarpedSquare) / shelfNormaliser;
+  engine.shelfFilterFeedforward1 = 2 * (shelfWarpedSquare - shelfGain) / shelfNormaliser;
+  engine.shelfFilterFeedforward2 = (shelfGain - shelfBandGain * shelfDamping + shelfWarpedSquare) / shelfNormaliser;
+  engine.shelfFilterFeedback1 = 2 * (shelfWarpedSquare - 1) / shelfNormaliser;
+  engine.shelfFilterFeedback2 = (1 - shelfDamping + shelfWarpedSquare) / shelfNormaliser;
 
   const highPassCornerFrequency = 38.13547087602444;
   const highPassQuality = 0.5003270373238773;
   const highPassWarpedFrequency = Math.tan(Math.PI * highPassCornerFrequency / sampleRate);
-  const K2_hp = highPassWarpedFrequency * highPassWarpedFrequency;
-  const a0_hp = 1 + (highPassWarpedFrequency / highPassQuality) + K2_hp;
-  engine.highPassFilterFeedforward0 = 1.0 / a0_hp;
-  engine.highPassFilterFeedforward1 = -2.0 / a0_hp;
-  engine.highPassFilterFeedforward2 = 1.0 / a0_hp;
-  engine.highPassFilterFeedback1 = 2 * (K2_hp - 1) / a0_hp;
-  engine.highPassFilterFeedback2 = (1 - (highPassWarpedFrequency / highPassQuality) + K2_hp) / a0_hp;
+  const highPassWarpedSquare = highPassWarpedFrequency * highPassWarpedFrequency;
+  const highPassNormaliser = 1 + (highPassWarpedFrequency / highPassQuality) + highPassWarpedSquare;
+  // Not divided by the normaliser: BS.1770 table 2 gives 1, -2, 1, and its -0.691 decibels offset counts on that.
+  engine.highPassFilterFeedforward0 = 1;
+  engine.highPassFilterFeedforward1 = -2;
+  engine.highPassFilterFeedforward2 = 1;
+  engine.highPassFilterFeedback1 = 2 * (highPassWarpedSquare - 1) / highPassNormaliser;
+  engine.highPassFilterFeedback2 = (1 - (highPassWarpedFrequency / highPassQuality) + highPassWarpedSquare) / highPassNormaliser;
 }
 
 /** Filters one sample through K-weighting stage 1 (the high shelf). Why: js-levels filters each sample before the LUFS (Loudness Units relative to Full Scale) integrator. */

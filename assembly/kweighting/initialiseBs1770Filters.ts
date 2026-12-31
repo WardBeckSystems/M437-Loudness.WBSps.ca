@@ -4,7 +4,7 @@
  *
  * Why: one function in each file (the rule of this assembly/ folder). Used by the XTM (Ward-Beck XTM console) assembly/core/initDsp.ts.
  */
-import { WEIGHTING_SHELF_FREQUENCY_HERTZ, WEIGHTING_SHELF_GAIN_DECIBELS, WEIGHTING_SHELF_BAND_GAIN_EXPONENT, WEIGHTING_HIGH_PASS_FREQUENCY_HERTZ, WEIGHTING_HIGH_PASS_QUALITY_FACTOR } from "./constants";
+import { WEIGHTING_SHELF_FREQUENCY_HERTZ, WEIGHTING_SHELF_GAIN_DECIBELS, WEIGHTING_SHELF_QUALITY_FACTOR, WEIGHTING_SHELF_BAND_GAIN_EXPONENT, WEIGHTING_HIGH_PASS_FREQUENCY_HERTZ, WEIGHTING_HIGH_PASS_QUALITY_FACTOR } from "./constants";
 import {
   shelfFeedforward0, shelfFeedforward1, shelfFeedforward2, shelfFeedback1, shelfFeedback2,
   highPassFeedforward0, highPassFeedforward1, highPassFeedforward2, highPassFeedback1, highPassFeedback2,
@@ -19,7 +19,7 @@ export function initialiseBs1770Filters(sampleRate: f64): void {
   // The coefficients of the high shelf (ITU-R BS.1770-4).
   const shelfFrequency: f64 = WEIGHTING_SHELF_FREQUENCY_HERTZ;
   const gainDecibels: f64 = WEIGHTING_SHELF_GAIN_DECIBELS;
-  const shelfQualityFactor: f64 = 1.0 / Math.SQRT2;
+  const shelfQualityFactor: f64 = WEIGHTING_SHELF_QUALITY_FACTOR;
   const prewarped: f64 = Math.tan(Math.PI * shelfFrequency / sampleRate);
   const highGain: f64 = Math.pow(10.0, gainDecibels / 20.0);
   const bandGain: f64 = Math.pow(highGain, WEIGHTING_SHELF_BAND_GAIN_EXPONENT);
@@ -37,9 +37,10 @@ export function initialiseBs1770Filters(sampleRate: f64): void {
   const highPassPrewarped: f64 = Math.tan(Math.PI * highPassFrequency / sampleRate);
   const highPassNormaliser: f64 = 1.0 + highPassPrewarped / highPassQualityFactor + highPassPrewarped * highPassPrewarped;
 
-  highPassFeedforward0 = 1.0 / highPassNormaliser;
-  highPassFeedforward1 = -2.0 / highPassNormaliser;
-  highPassFeedforward2 = 1.0 / highPassNormaliser;
+  // Not divided by the normaliser: BS.1770 table 2 gives 1, -2, 1, and its -0.691 decibels offset counts on that.
+  highPassFeedforward0 = 1.0;
+  highPassFeedforward1 = -2.0;
+  highPassFeedforward2 = 1.0;
   highPassFeedback1 = 2.0 * (highPassPrewarped * highPassPrewarped - 1.0) / highPassNormaliser;
   highPassFeedback2 = (1.0 - highPassPrewarped / highPassQualityFactor + highPassPrewarped * highPassPrewarped) / highPassNormaliser;
 }

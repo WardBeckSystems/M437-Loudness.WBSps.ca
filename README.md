@@ -235,21 +235,7 @@ Hold the model number M437 for 0.6 s: the board opens.
 <!-- made:use -->
 Open the XTM at [#loudness](https://xtm.wbsps.ca/#loudness).
 
-**M437 Loudness Scope**
-
-1. HOLD input key 1 to open the list.
-2. PICK a source with sound.
-3. HOLD the pointer on the chart for values.
-4. PUSH M437 to open the chart settings.
-5. PUSH the clock for the full screen clock.
-6. WATCH the LOUDNESS trace rise with the sound.
-
-**M437 Loudness VU**
-
-1. HOLD input key 4 to open the list.
-2. PICK the first POD-33 in the list.
-3. TURN LEVEL on that POD-33 to −18.
-4. WATCH both VU needles stop at 0.
+The steps of each job are in the [Manual](#manual).
 <!-- /made:use -->
 
 The steps are in [module.json](module.json). Play a sound into the console, then read the

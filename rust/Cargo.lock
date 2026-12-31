@@ -2039,7 +2039,7 @@ dependencies = [
 [[package]]
 name = "wbs-common"
 version = "26.12.22"
-source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?rev=b9b7e0b36823893cfd34935ca3be6e18a0da1af3#b9b7e0b36823893cfd34935ca3be6e18a0da1af3"
+source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?rev=e88b753108a8e69bd66a179f7a374416c7c83bf7#e88b753108a8e69bd66a179f7a374416c7c83bf7"
 dependencies = [
  "libc",
  "serde_json",
@@ -2049,7 +2049,7 @@ dependencies = [
 [[package]]
 name = "wbs-log"
 version = "26.12.22"
-source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?rev=b9b7e0b36823893cfd34935ca3be6e18a0da1af3#b9b7e0b36823893cfd34935ca3be6e18a0da1af3"
+source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?rev=e88b753108a8e69bd66a179f7a374416c7c83bf7#e88b753108a8e69bd66a179f7a374416c7c83bf7"
 dependencies = [
  "serde_json",
 ]
@@ -2057,7 +2057,7 @@ dependencies = [
 [[package]]
 name = "wbs-mxl"
 version = "26.12.22"
-source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?rev=b9b7e0b36823893cfd34935ca3be6e18a0da1af3#b9b7e0b36823893cfd34935ca3be6e18a0da1af3"
+source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?rev=e88b753108a8e69bd66a179f7a374416c7c83bf7#e88b753108a8e69bd66a179f7a374416c7c83bf7"
 dependencies = [
  "libc",
  "memmap2",
@@ -2072,7 +2072,7 @@ dependencies = [
 [[package]]
 name = "wbs-net"
 version = "26.12.22"
-source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?rev=b9b7e0b36823893cfd34935ca3be6e18a0da1af3#b9b7e0b36823893cfd34935ca3be6e18a0da1af3"
+source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?rev=e88b753108a8e69bd66a179f7a374416c7c83bf7#e88b753108a8e69bd66a179f7a374416c7c83bf7"
 dependencies = [
  "serde_json",
  "socket2 0.5.10",
@@ -2084,7 +2084,7 @@ dependencies = [
 [[package]]
 name = "wbs-plugin"
 version = "26.12.22"
-source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?rev=b9b7e0b36823893cfd34935ca3be6e18a0da1af3#b9b7e0b36823893cfd34935ca3be6e18a0da1af3"
+source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?rev=e88b753108a8e69bd66a179f7a374416c7c83bf7#e88b753108a8e69bd66a179f7a374416c7c83bf7"
 dependencies = [
  "serde_json",
  "wbs-common",
@@ -2095,7 +2095,7 @@ dependencies = [
 [[package]]
 name = "wbs-plugin-build"
 version = "26.12.22"
-source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?rev=b9b7e0b36823893cfd34935ca3be6e18a0da1af3#b9b7e0b36823893cfd34935ca3be6e18a0da1af3"
+source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?rev=e88b753108a8e69bd66a179f7a374416c7c83bf7#e88b753108a8e69bd66a179f7a374416c7c83bf7"
 
 [[package]]
 name = "wbs-programme"
@@ -2113,7 +2113,7 @@ dependencies = [
 [[package]]
 name = "wbs-rackio"
 version = "26.12.22"
-source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?rev=b9b7e0b36823893cfd34935ca3be6e18a0da1af3#b9b7e0b36823893cfd34935ca3be6e18a0da1af3"
+source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?rev=e88b753108a8e69bd66a179f7a374416c7c83bf7#e88b753108a8e69bd66a179f7a374416c7c83bf7"
 dependencies = [
  "serde_json",
  "wbs-common",
@@ -2124,7 +2124,7 @@ dependencies = [
 [[package]]
 name = "wbs-speech"
 version = "26.12.30"
-source = "git+https://github.com/WardBeckSystems/M5040-ANC.WBSps.ca?rev=76f5add693efa8bb4d8d46abb24cb4c6e30a5bae#76f5add693efa8bb4d8d46abb24cb4c6e30a5bae"
+source = "git+https://github.com/WardBeckSystems/M5040-ANC.WBSps.ca?rev=06f207be94d67b5ac24ec2674562bdf033c9a18c#06f207be94d67b5ac24ec2674562bdf033c9a18c"
 dependencies = [
  "candle-core",
  "candle-nn",
@@ -2140,7 +2140,7 @@ dependencies = [
 [[package]]
 name = "wbs-sys"
 version = "26.12.22"
-source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?rev=b9b7e0b36823893cfd34935ca3be6e18a0da1af3#b9b7e0b36823893cfd34935ca3be6e18a0da1af3"
+source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?rev=e88b753108a8e69bd66a179f7a374416c7c83bf7#e88b753108a8e69bd66a179f7a374416c7c83bf7"
 dependencies = [
  "apkaudio-ptp",
  "cpal",
@@ -2151,7 +2151,7 @@ dependencies = [
 [[package]]
 name = "wbs-values"
 version = "26.12.22"
-source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?rev=b9b7e0b36823893cfd34935ca3be6e18a0da1af3#b9b7e0b36823893cfd34935ca3be6e18a0da1af3"
+source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?rev=e88b753108a8e69bd66a179f7a374416c7c83bf7#e88b753108a8e69bd66a179f7a374416c7c83bf7"
 dependencies = [
  "serde_json",
 ]

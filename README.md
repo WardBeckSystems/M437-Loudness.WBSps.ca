@@ -79,8 +79,9 @@ flowchart LR
 
 The **M437** loudness meter of the Ward-Beck XTM: how loud a sound is to the ear, drawn over time. It holds:
 
-- The ITU-R BS.1770 K-weighting (a high shelf and a high pass) and the momentary (400 ms) and short-term (3 s) LUFS
-  integrators, in AssemblyScript (`assembly/`) and in JavaScript (`web/dsp/`).
+- The ITU-R BS.1770 loudness with the windows of EBU R128 (Tech 3341 and 3342): momentary (400 ms), short-term (3 s),
+  gated integrated and loudness range, in JavaScript (`web/dsp/`). `assembly/` holds the K-weighting and smoothed
+  momentary and short-term integrators for WebAssembly; the console no longer shows their values.
 - The PROGRAMME loudness of ATSC (Advanced Television Systems Committee) A/85, a plugin of the Audio Tap (`rust/`,
   crate `wbs-programme`).
 - The loudness scope of the XTM: a strip chart of the peak dBFS and the LUFS over time (`web/`).
@@ -133,7 +134,9 @@ Open the XTM at [#loudness](https://xtm.wbsps.ca/#loudness).
 
 The steps are in [module.json](module.json). Play a sound into the console, then read the
 chart: the level traces show peaks (dBFS), and M, S and I show the loudness (LUFS). M is the last 0.4 s, S the last 3 s, and
-I the whole programme since CLEAR. Broadcast in Europe aims at −23 LUFS (EBU R 128), in North America at −24 LKFS (ATSC A/85).
+I the whole programme since CLEAR, gated to BS.1770. STANDARD in the chart settings sets the target line, the true peak limit
+line and the unit: ATSC A/85 (−24 LKFS ±2, −2 dBTP; the start) or EBU R128 (−23 LUFS, −1 dBTP). The console meters two
+channels; the LRA holds the last 5 minutes.
 
 ## Controls
 
@@ -190,7 +193,7 @@ Crate [`wbs-programme`](https://github.com/WardBeckSystems/M437-Loudness.WBSps.c
 
 | Public item | What it does |
 |---|---|
-| `const ABSOLUTE_GATE_MEAN_SQUARE: f64 = 1.258_925_4e-7` (`gate`) | The absolute gate: the mean square of −70 LKFS. |
+| `const ABSOLUTE_GATE_MEAN_SQUARE: f64 = 1.172_465_3e-7` (`gate`) | The absolute gate: the mean square of −70 LKFS, 10^((−70 + 0.691) / 10): LKFS carries the −0.691 decibels offset. |
 | `const SPEECH_SHARE_MINIMUM: f64 = 0.08` (`gate`) | The share of speech under which the full mix stands in (A/85 5.2.5). |
 | `const AGREE_DECIBELS: f64 = 2.0` (`gate`) | The tolerance between dialnorm and the reading, decibels (A/85 section 6, 7.1). |
 | `const SETTLE_SECONDS: f64 = 12.0` (`gate`) | How long a block waits for Whisper, seconds: the longest phrase (5 s), Whisper's time, and some to spare. |
@@ -224,7 +227,7 @@ Crate [`wbs-programme`](https://github.com/WardBeckSystems/M437-Loudness.WBSps.c
 ### Face
 
 <details>
-<summary>137 exports</summary>
+<summary>140 exports</summary>
 
 | Export | File | What it is |
 |---|---|---|
@@ -248,6 +251,7 @@ Crate [`wbs-programme`](https://github.com/WardBeckSystems/M437-Loudness.WBSps.c
 | `drawGraph(view, layout, direct)` | [web/dbfs/graph.ts](web/dbfs/graph.ts) | Draws the graph layer and gives the context it drew on: the shown canvas itself on the GPU (Graphics Processing Unit) path when `direct` (no text to draw in … |
 | `const LIME_DECIBELS` | [web/dbfs/grid-levels.ts](web/dbfs/grid-levels.ts) | The level of the lime line: −18 dBFS (0 VU (Volume Unit)). |
 | `const GRID_LEVELS` | [web/dbfs/grid-levels.ts](web/dbfs/grid-levels.ts) | The grid levels: a standard 6 decibels step, +6 … −60. |
+| `standardLevels(standard)` | [web/dbfs/grid-levels.ts](web/dbfs/grid-levels.ts) | Gives the target line and the true peak limit line of a loudness standard. |
 | `hintOf(level)` | [web/dbfs/grid-levels.ts](web/dbfs/grid-levels.ts) | Gives the industry hint of a level in brackets ("(BROADCAST)", "(0 VU)" …), or '' for a plain number. |
 | `activeGridLevels(view)` | [web/dbfs/grid-levels.ts](web/dbfs/grid-levels.ts) | Gives the levels that show. |
 | `allocateHistories(view, size)` | [web/dbfs/history.ts](web/dbfs/history.ts) | Makes each history ring buffer again with n entries (levels at −60, phase at +1). |
@@ -269,12 +273,14 @@ Crate [`wbs-programme`](https://github.com/WardBeckSystems/M437-Loudness.WBSps.c
 | `drawLeadingDots(view, drawing, layout)` | [web/dbfs/leading-edge.ts](web/dbfs/leading-edge.ts) | Draws a dot for the current value of each trace that is on, at the right edge. |
 | `extractLiveLevels(levels)` | [web/dbfs/live-levels.ts](web/dbfs/live-levels.ts) | Gets the live levels from a telemetry frame. |
 | `trackSignal(view, levels, live, now)` | [web/dbfs/live-levels.ts](web/dbfs/live-levels.ts) | Records if a signal is present. |
+| `const LOUDNESS_STANDARDS` | [web/dbfs/loudness-standards.ts](web/dbfs/loudness-standards.ts) | – |
+| `loudnessStandardName(saved)` | [web/dbfs/loudness-standards.ts](web/dbfs/loudness-standards.ts) | Gives the standard's name for a saved text; A/85 when it is none (the scope's −24 broadcast line). |
 | `zeroVuDbfs()` | [web/dbfs/loudness-zone.ts](web/dbfs/loudness-zone.ts) | Gives 0 VU in dBFS from the DR's reading (−18 when the model is not ready). |
 | `drawLoudnessZone(drawing, layout, mc)` | [web/dbfs/loudness-zone.ts](web/dbfs/loudness-zone.ts) | Draws the orange zone, and its threshold lines while the DR is adjusted. |
 | `const MARK_PARTS` | [web/dbfs/mark-parts.ts](web/dbfs/mark-parts.ts) | Each part: its key, its row's name, its tooltip. |
 | `const markOn` | [web/dbfs/mark-parts.ts](web/dbfs/mark-parts.ts) | True while a part is drawn. |
 | `const markRowsHtml` | [web/dbfs/mark-parts.ts](web/dbfs/mark-parts.ts) | The HUD rows of ON THE CHART. |
-| `bindMarkParts(container)` | [web/dbfs/mark-parts.ts](web/dbfs/mark-parts.ts) | Binds the rows' checkboxes in `container`. |
+| `bindMarkParts(container)` | [web/dbfs/mark-parts.ts](web/dbfs/mark-parts.ts) | Binds the rows' checkboxes in `container`; they follow the look (wireframe has its own ticks). |
 | `showMark(part, text)` | [web/dbfs/mark-parts.ts](web/dbfs/mark-parts.ts) | Writes a part's value in its row (only when it changed). |
 | `drawMinuteMarkers(view, drawing, layout, nowMilliseconds)` | [web/dbfs/minute-markers.ts](web/dbfs/minute-markers.ts) | Draws a vertical line with sparkles at each minute (:00 s) on the timeline. |
 | `hoverMosMark(horizontal, vertical)` | [web/dbfs/mos-marks.ts](web/dbfs/mos-marks.ts) | Gives the mark at (x, y) and sets it as the hovered one, or null. |
@@ -288,7 +294,9 @@ Crate [`wbs-programme`](https://github.com/WardBeckSystems/M437-Loudness.WBSps.c
 | `const PAL_MXL` | [web/dbfs/palette-mxl.ts](web/dbfs/palette-mxl.ts) | The MXL colours. |
 | `const PAL_WBS_CA` | [web/dbfs/palette-wbs-ca.ts](web/dbfs/palette-wbs-ca.ts) | The Ward-Beck.ca colours. |
 | `const PAL_WBS_UK` | [web/dbfs/palette-wbs-uk.ts](web/dbfs/palette-wbs-uk.ts) | The British Ward Beck colours. |
-| `const wireframeInk` | [web/dbfs/palette-wireframe.ts](web/dbfs/palette-wireframe.ts) | Gives `colour`, or in the line-drawing looks (wireframe) the white (or grey) ink that replaces it. |
+| `const wireframeInk` | [web/dbfs/palette-wireframe.ts](web/dbfs/palette-wireframe.ts) | Gives `colour`, or in the line-drawing look (wireframe) the white (or grey) ink that replaces it. |
+| `likeInked(colour)` | [web/dbfs/palette-wireframe.ts](web/dbfs/palette-wireframe.ts) | Gives `colour` with its white replaced by Like.audio's ink (html data-like-ink), keeping its opacity; else unchanged. |
+| `wireframePalette()` | [web/dbfs/palette-wireframe.ts](web/dbfs/palette-wireframe.ts) | Gives the wireframe palette in Like.audio's ink. |
 | `const PAL_WIREFRAME` | [web/dbfs/palette-wireframe.ts](web/dbfs/palette-wireframe.ts) | – |
 | `applyThemePalette(view)` | [web/dbfs/palette.ts](web/dbfs/palette.ts) | Sets view.PAL for the page's theme and gives true for a light background. |
 | `phaseBand(layout)` | [web/dbfs/phase-plot.ts](web/dbfs/phase-plot.ts) | The geometry of the phase band: its top and bottom y, and the change from degrees to y. |
@@ -332,6 +340,7 @@ Crate [`wbs-programme`](https://github.com/WardBeckSystems/M437-Loudness.WBSps.c
 | `computeTraceStyles(view, drawing, layout)` | [web/dbfs/trace-styles.ts](web/dbfs/trace-styles.ts) | Gives the paints of the traces for this frame. |
 | `computeTraceWindow(view, layout, spanSeconds, beta, logBetaDenominator)` | [web/dbfs/trace-window.ts](web/dbfs/trace-window.ts) | Gives the window of this frame, or null when fewer than 2 samples show (nothing to draw). |
 | `sampleIndexAt(view, layout, traceWindow, horizontal)` | [web/dbfs/trace-window.ts](web/dbfs/trace-window.ts) | Gives the sample position k (0 = the oldest that shows) at screen x, and the warp coordinate u (0 in linear mode). |
+| `columnPositions(view, layout, traceWindow)` | [web/dbfs/trace-window.ts](web/dbfs/trace-window.ts) | Gives the column positions of this frame, computed once and read by each trace and by the phase plot. |
 | `drawTraces(view, drawing, layout, traceWindow, styles, mc, gl)` | [web/dbfs/traces.ts](web/dbfs/traces.ts) | Draws each trace that is on, from the back to the front: on the GPU (Graphics Processing Unit) when gl is given (gl-traces.ts, XTM.WBSps.ca#113), else on the 2D context. |
 | `setDocked(view, docked)` | [web/dbfs/view-settings.ts](web/dbfs/view-settings.ts) | Docks or floats the HUD, saves the choice and updates the dock key. |
 | `setBeta(view, beta)` | [web/dbfs/view-settings.ts](web/dbfs/view-settings.ts) | Sets the log warp (beta, minimum 1). |
@@ -345,65 +354,57 @@ Crate [`wbs-programme`](https://github.com/WardBeckSystems/M437-Loudness.WBSps.c
 | `drawWatermarkMarks(styles, drawing, layout, nowMilliseconds)` | [web/dbfs/watermark-marks.ts](web/dbfs/watermark-marks.ts) | Draws a line and an 'N' flag for each detection in the capture window. |
 | `drawZoomOverlay(view, drawing, layout)` | [web/dbfs/zoom-overlay.ts](web/dbfs/zoom-overlay.ts) | Draws the zoom badge for 1.9 s after a zoom, or the scroll hint while the pointer is on the lime line. |
 | `class DbfsView` | [web/dbfs-view.ts](web/dbfs-view.ts) | The dBFS and ITU-R BS.1770 / EBU (European Broadcasting Union) R128 loudness scope: a strip chart of the peak dBFS of L and R and the loudness (momentary and … |
-| `computeLoudnessWeightingCoefficients(engine, sampleRate)` | [web/dsp/k-weighting.ts](web/dsp/k-weighting.ts) | Calculates the K-weighting coefficients for the given sample rate and writes them into the engine. |
-| `shelfFilterStep(engine, state, sample)` | [web/dsp/k-weighting.ts](web/dsp/k-weighting.ts) | Filters one sample through K-weighting stage 1 (the high shelf). |
-| `highPassFilterStep(engine, state, sample)` | [web/dsp/k-weighting.ts](web/dsp/k-weighting.ts) | Filters one sample through K-weighting stage 2 (the RLB high pass). |
-| `const LUFS_ABSOLUTE_GATE_ENERGY` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | The absolute gate: the mean square of −70 LUFS (Loudness Units relative to Full Scale). |
-| `computeLufsTimeConstants(engine, sampleRate)` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | Calculates the integrator factors of M (400 milliseconds) and S (3000 milliseconds) for blocks of 1024 samples. |
-| `toLufs(energy)` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | Changes a mean-square energy to LUFS, with a floor of −60 LUFS. |
-| `accumulateIntegrated(st, blockTotalEnergy)` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | Adds the energy of one block to the integrated accumulator. |
-| `integratedLufs(st)` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | Gives the gated integrated loudness, or −Infinity before the first gated block. |
-| `const LRA_STEP_SECONDS` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | The time between two short-term values in the LRA history (s). |
-| `const LRA_HISTORY_MOST` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | The most values in the LRA history: 5 minimum at 10 values each second. |
+| `weightingCoefficients(sampleRate)` | [web/dsp/k-weighting.ts](web/dsp/k-weighting.ts) | Gives the K-weighting coefficients of the two stages for the sample rate. |
+| `class WeightingFilter` | [web/dsp/k-weighting.ts](web/dsp/k-weighting.ts) | The K-weighting of one channel: the shelf, then the high pass. |
+| `const ABSOLUTE_GATE_LUFS` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | The absolute gate of BS.1770 and of Tech 3342, LUFS: what is not above it is not programme. |
+| `const RELATIVE_GATE_LU` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | The relative gate of the integrated loudness, LU below the mean of the blocks above the absolute gate (BS.1770-4). |
+| `loudnessOf(meanSquare)` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | Gives the LUFS of a K-weighted mean square (BS.1770 equation 2), −Infinity for silence. |
+| `meanSquareOf(loudness)` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | Gives the K-weighted mean square of a LUFS value. |
+| `toLufs(meanSquare)` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | Changes a mean square to LUFS, with a floor of −60 LUFS. |
+| `class GatedLoudness` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | The gated integrated loudness (BS.1770-4) of the 400 milliseconds gating blocks. |
+| `const LRA_HISTORY_MOST` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | The most values in the LRA history: 5 minutes at 10 values each second. |
 | `const LRA_RELATIVE_GATE_LU` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | The LRA relative gate (LU below the mean of the history). |
-| `pushShortTerm(st, shortTermLoudness, blockSeconds)` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | Adds the short-term loudness of one block of `blockSeconds` seconds. |
-| `loudnessRange(st)` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | Gives the loudness range (LU, EBU Tech 3342): p95 − p10 of the short-term values above the relative gate (−20 LU below their mean energy). |
-| `integrateMomentaryShort(engine, leftBlockEnergy, rightBlockEnergy, hasSignal, frames)` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | Moves the M and S mean-square integrators (the JavaScript path) forward by one block of `frames` samples. |
-| `clearLufsAccumulators(st)` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | Clears the JavaScript M, S, I and LRA accumulators. |
-| `resetLoudness(engine)` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | Resets the BS.1770 integrated loudness and the LRA accumulators, in JavaScript and in the WebAssembly DSP. |
+| `class LoudnessRange` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | The loudness range (EBU Tech 3342) of the short-term values of the last 5 minutes: the 95th less the 10th percentile of the values above the absolute gate (−70 … |
+| `class LoudnessMeter` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | The loudness of one programme of up to any number of channels, fed with raw samples. |
+| `meterLoudness(holder, left, right, sampleRate)` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | Meters one stereo block and gives the values to show. |
+| `resetLoudness(holder)` | [web/dsp/loudness.ts](web/dsp/loudness.ts) | Starts the integrated loudness and the LRA again. |
 | `const programme` | [web/programme.ts](web/programme.ts) | The one state of the page. |
 | `meterName()` | [web/programme.ts](web/programme.ts) | The name of what the meters (and the loudness chart) read now, in capitals, maximum 18 characters: NO INPUT when nothing. |
 | `initialiseScopeOptions(context)` | [web/settings/scope-options.ts](web/settings/scope-options.ts) | Connects the scope's CLEAR, the log-warp select and the time-scale select to the dBFS view. |
 
 </details>
 
-`data-*` handles (the code looks for them): `data-dr`, `data-gl`, `data-wm`.
+`data-*` handles (the code looks for them): `data-dr`, `data-gl`, `data-like-ink`, `data-wm`.
 <!-- /made:hooks -->
 
 ## Build with it
 
 <!-- made:build -->
-The crate `wbs-programme` is a member of the workspace of the [Ward-Beck Audio Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap), where this repo is `modules/Loudness.WBSps.ca`. It builds there, not alone. Another crate of the workspace uses it with:
+In `Cargo.toml`:
 
 ```toml
 [dependencies]
-wbs-programme = { path = "../../Loudness.WBSps.ca/rust" }
+wbs-programme = { git = "https://github.com/WardBeckSystems/M437-Loudness.WBSps.ca" }
 ```
 
 The example [docs/example.ts](docs/example.ts):
 
 ```ts
 // The loudness of 1 s of a 1 kHz tone at -18 dBFS on the left and right channels: -18 LUFS (Loudness Units relative to Full Scale).
-// The functions take the engine as a plain object, so they run with no page and no audio card.
-import { computeLoudnessWeightingCoefficients, shelfFilterStep, highPassFilterStep } from '../web/dsp/k-weighting.ts';
-import { toLufs } from '../web/dsp/loudness.ts';
+// The meter takes raw samples, so it runs with no page and no audio card.
+import { LoudnessMeter } from '../web/dsp/loudness.ts';
 
-const sampleRate = 48000, engine: any = {};
-computeLoudnessWeightingCoefficients(engine, sampleRate);
-const shelf = { x1: 0, x2: 0, y1: 0, y2: 0 }, pass = { x1: 0, x2: 0, y1: 0, y2: 0 };
-let energy = 0;
-for (let index = 0; index < sampleRate; index++) {
-  const sample = 10 ** (-18 / 20) * Math.sin(2 * Math.PI * 1000 * index / sampleRate);
-  energy += highPassFilterStep(engine, pass, shelfFilterStep(engine, shelf, sample)) ** 2 / sampleRate;
-}
-console.log(toLufs(2 * energy).toFixed(1)); // two channels: -18.0
+const sampleRate = 48000;
+const tone = Float32Array.from({ length: sampleRate }, (_, index) => 10 ** (-18 / 20) * Math.sin(2 * Math.PI * 1000 * index / sampleRate));
+const meter = new LoudnessMeter(sampleRate);
+meter.add([tone, tone]);
+console.log(meter.integrated().toFixed(1)); // two channels: -18.0
 ```
 
 Build and test:
 
 ```sh
-git clone --recurse-submodules https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap && cd Ward-Beck-Audio-Tap
-cargo test -p wbs-programme
+cargo test --manifest-path rust/Cargo.toml
 
 # the face, in the XTM
 git clone --recurse-submodules https://github.com/WardBeckSystems/XTM.WBSps.ca && cd XTM.WBSps.ca
@@ -416,11 +417,11 @@ Build it with any TypeScript bundler, in the folder that holds this repo and the
 ## Reuse it
 
 <!-- made:reuse -->
-- **As a Tap plugin**: `wbs-programme` plugs into the Audio Tap. Put it in the dependencies of `host/`; the host finds its `plug()`. Leave it out, and the Tap runs without it.
-- **As a face**: the XTM mounts this repo as `Loudness.WBSps.ca/`. The face imports the parts that it shares (the module shell, the dot screens) from the `src/` of the XTM, so it runs inside the XTM or a page with that folder. The XTM uses it so (`src/app.ts`):
+- **As a crate**: `wbs-programme` depends on no host. Add the Cargo line above to any Rust program.
+- **As a face**: the XTM mounts this repo as `SUB MODULE - Loudness.WBSps.ca/`. The face imports the parts that it shares (the module shell, the dot screens) from the `src/` of the XTM, so it runs inside the XTM or a page with that folder. The XTM uses it so (`src/app.ts`):
 
   ```ts
-  import { DbfsView } from '../Loudness.WBSps.ca/web/dbfs-view';
+  import { DbfsView } from '../SUB MODULE - Loudness.WBSps.ca/web/dbfs-view';
   ```
 - **Licence**: Apache 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)). Keep the notices. Ward-Beck Systems is a trademark; the licence does not cover the name.
 <!-- /made:reuse -->
@@ -435,7 +436,7 @@ Build it with any TypeScript bundler, in the folder that holds this repo and the
 The tests and the procedure by hand: [TEST.md](TEST.md). From the XTM's folder:
 
 ```sh
-node tools/module-test.mjs Loudness.WBSps.ca
+node tools/module-test.mjs SUB MODULE - Loudness.WBSps.ca
 ```
 <!-- /made:test -->
 
@@ -502,7 +503,8 @@ The M429 Codec Link writes dialnorm into its AC-3 stream (Codec-Link.WBSps.ca).
 | `assembly/kweighting/weightingShelfLeft.ts`, `weightingShelfRight.ts` | K-weighting stage 1 (the high shelf), L and R |
 | `assembly/kweighting/weightingHighPassLeft.ts`, `weightingHighPassRight.ts` | K-weighting stage 2 (the RLB high pass), L and R |
 | `web/dsp/k-weighting.ts` | The K-weighting filter in JavaScript |
-| `web/dsp/loudness.ts` | The LUFS integrators, the integrated loudness and the LRA in JavaScript |
+| `web/dsp/loudness.ts` | The BS.1770 meter: momentary, short-term, gated integrated and LRA |
+| `web/dbfs/loudness-standards.ts` | The targets and true peak limits of A/85 and R128 |
 | `web/programme.ts` | Reads and writes `/api/programme` for the scope |
 | `rust/src/lib.rs`, `plugin.rs`, `run.rs` | The PROGRAMME plugin: the API, the plugin of the Tap, the reader and Whisper |
 | `rust/src/kweight.rs`, `gate.rs` | The K-weighting and the speech gate of PROGRAMME |

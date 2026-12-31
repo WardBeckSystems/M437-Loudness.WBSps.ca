@@ -1,5 +1,5 @@
 {
-  "checks": ["node SUB MODULE - Loudness.WBSps.ca/test/check-lime-line.mjs", "node SUB MODULE - Loudness.WBSps.ca/test/check-time-axis-hit.mjs", "node SUB MODULE - Loudness.WBSps.ca/test/check-lra.mjs", "node SUB MODULE - Loudness.WBSps.ca/test/check-k-weighting.mjs"],
+  "checks": ["node SUB MODULE - Loudness.WBSps.ca/test/check-lime-line.mjs", "node SUB MODULE - Loudness.WBSps.ca/test/check-time-axis-hit.mjs", "node SUB MODULE - Loudness.WBSps.ca/test/check-lra.mjs", "node SUB MODULE - Loudness.WBSps.ca/test/check-bs1770.mjs", "node SUB MODULE - Loudness.WBSps.ca/test/check-k-weighting.mjs"],
   "rust": {"crates": ["wbs-programme"]},
   "views": [
     {"view": "loudness", "models": ["M437"], "text": ["LOUDNESS · ITU-R BS.1770"], "selectors": {".dbfs-frame-graph > .wbs-mod-top": 1, ".dbfs-canvas-wrapper": 1, "canvas": 1, ".hud-row": 4}}

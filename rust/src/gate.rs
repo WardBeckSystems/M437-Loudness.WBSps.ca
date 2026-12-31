@@ -12,8 +12,8 @@
 
 use std::collections::VecDeque;
 
-/// The absolute gate: the mean square of −70 LKFS.
-pub const ABSOLUTE_GATE_MEAN_SQUARE: f64 = 1.258_925_4e-7;
+/// The absolute gate: the mean square of −70 LKFS, 10^((−70 + 0.691) / 10): LKFS carries the −0.691 decibels offset.
+pub const ABSOLUTE_GATE_MEAN_SQUARE: f64 = 1.172_465_3e-7;
 /// The share of speech under which the full mix stands in (A/85 5.2.5).
 pub const SPEECH_SHARE_MINIMUM: f64 = 0.08;
 /// The tolerance between dialnorm and the reading, decibels (A/85 section 6, 7.1).
@@ -172,6 +172,11 @@ mod tests {
         programme.settle(60.0);
         let reading = programme.reading();
         assert!(!reading.gated && (reading.programme + 20.0).abs() < 0.01 && reading.blocks == 90, "{reading:?}");
+    }
+
+    #[test]
+    fn the_absolute_gate_is_at_minus_70_lkfs() {
+        assert!((lkfs(ABSOLUTE_GATE_MEAN_SQUARE) + 70.0).abs() < 1e-5);
     }
 
     #[test]

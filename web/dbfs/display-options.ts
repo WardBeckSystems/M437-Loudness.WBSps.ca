@@ -6,6 +6,7 @@
  * Why: these controls change only the display, not the capture. Used by: init-canvas.ts.
  */
 import type { DbfsView } from '../dbfs-view';
+import { loudnessStandardName } from './loudness-standards';
 
 /** Connects the fade checkbox and the fade slider; 100 % turns the fade off. Why: the two controls set the same state. */
 function bindFade(view: DbfsView): void {
@@ -56,9 +57,22 @@ function bindFade(view: DbfsView): void {
   updateFadeUI();
 }
 
+/** Connects the loudness standard select. Why: the target line, the true peak limit line and the unit follow it. */
+function bindLoudnessStandard(view: DbfsView): void {
+  const standardSelect = document.getElementById('selectLoudnessStandard') as HTMLSelectElement | null;
+  if (!standardSelect) return;
+  standardSelect.value = view.loudnessStandard;
+  standardSelect.addEventListener('change', () => {
+    view.loudnessStandard = loudnessStandardName(standardSelect.value);
+    localStorage.setItem('xtm_scope_loudness_standard', view.loudnessStandard);
+    view.graphDirty = true;
+  });
+}
+
 /** Connects each display option. Why: initialiseCanvas calls it once. */
 export function bindDisplayOptions(view: DbfsView): void {
   bindFade(view);
+  bindLoudnessStandard(view);
 
   const zeroDbfsLineCheckbox = document.getElementById('chk0DbfsLine') as HTMLInputElement | null;
   if (zeroDbfsLineCheckbox) {

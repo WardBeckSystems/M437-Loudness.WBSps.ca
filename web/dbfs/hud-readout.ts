@@ -8,6 +8,7 @@ import type { DbfsView } from '../dbfs-view';
 import type { ScopeLayout } from './layout';
 import type { LiveLevels } from './live-levels';
 import { timeModeDescription } from './time-modes';
+import { LOUDNESS_STANDARDS } from './loudness-standards';
 
 /** Gives a level with one decimal, or '-INF' at −60 and below. Why: the HUD rows use one format. */
 const fmt = (level: number) => (level > -60 ? level.toFixed(1) : '-INF');
@@ -44,9 +45,10 @@ export function updateHudReadout(view: DbfsView, live: LiveLevels, bufferLength:
   setText(view.hudRightChannel, fmt(view.historyRight[last]) + ' dBFS');
   setText(view.hudSum, formatSigned(view.historySum[last]) + ' dBFS');
   setText(view.hudDifference, formatSigned(view.historyDifference[last]) + ' dBFS');
-  setText(view.hudLufsMomentary, fmt(live.liveLufsMomentary) + ' LUFS');
-  setText(view.hudLufsShortTerm, fmt(live.liveLufsShortTerm) + ' LUFS');
-  setText(view.hudLufsIntegrated, fmt(live.liveLufsIntegrated) + ' LUFS');
+  const unit = ' ' + LOUDNESS_STANDARDS[view.loudnessStandard].unit;
+  setText(view.hudLufsMomentary, fmt(live.liveLufsMomentary) + unit);
+  setText(view.hudLufsShortTerm, fmt(live.liveLufsShortTerm) + unit);
+  setText(view.hudLufsIntegrated, fmt(live.liveLufsIntegrated) + unit);
   setText(view.hudLra, (live.liveLra > 0 ? live.liveLra.toFixed(1) : '0.0') + ' LU');
   setText(view.hudMaximum, `L ${fmt(view.peakMaximumLeft)} | R ${fmt(view.peakMaximumRight)}`);
 

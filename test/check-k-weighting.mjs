@@ -47,10 +47,8 @@ try {
     near(`${sampleRate} Hz, −23 dBFS stereo, short-term`, stereo.shortTermLoudness(), -23, 0.1);
   }
 
-  const { computeLoudnessWeightingCoefficients } = await import(join(moduleFolder, 'web', 'dsp', 'k-weighting.ts'));
-  const engine = {};
-  computeLoudnessWeightingCoefficients(engine, 48000);
-  const script = ['shelfFilter', 'highPassFilter'].flatMap((stage) => ['Feedforward0', 'Feedforward1', 'Feedforward2', 'Feedback1', 'Feedback2'].map((part) => engine[stage + part]));
+  const { weightingCoefficients } = await import(join(moduleFolder, 'web', 'dsp', 'k-weighting.ts'));
+  const script = weightingCoefficients(48000).flat();
   TABLES.forEach((expected, index) => near(`k-weighting.ts coefficient ${index}`, script[index], expected, 1e-9));
 } finally {
   rmSync(scratch, { recursive: true, force: true });

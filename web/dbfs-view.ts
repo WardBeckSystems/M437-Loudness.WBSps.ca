@@ -10,6 +10,7 @@
  * - render.ts → graph.ts: the render of each frame, and the off-screen graph layer (time-mode-*, palette-*).
  * Used by: the XTM (Ward-Beck XTM console) src/app.ts, src/app/app-context.ts, src/config/config-*.ts.
  */
+import type { LoudnessStandardName } from './dbfs/loudness-standards';
 import type { MeterFrameTelemetry, TimeScaleMode } from '../../src/types/telemetry';
 import type { XtmModel } from '../../src/models/xtm-model';
 import type { VisibleNtpDot, NtpReceipt } from '../../src/time/ntp-types';
@@ -118,6 +119,7 @@ export class DbfsView {
   showLufsShortTerm: boolean;
   showLufsIntegrated: boolean;
   show0DbfsLine: boolean;
+  loudnessStandard: LoudnessStandardName;
   /** The closed captions (ANC (ancillary data)) over the trace. */
   showCaptions: boolean;
   /** The waveform fade at the left edge (requirement 14). */
@@ -239,6 +241,7 @@ export class DbfsView {
     this.showLufsShortTerm = saved.showLufsShortTerm;
     this.showLufsIntegrated = saved.showLufsIntegrated;
     this.show0DbfsLine = saved.show0DbfsLine;
+    this.loudnessStandard = saved.loudnessStandard;
     this.showCaptions = saved.showCaptions;
     this.enableFade = false;         // The waveform fade (off by default: the full view).
     this.hfFadeDistance = 100;       // Requirement 14: the fade distance (100 % by default: no fade).

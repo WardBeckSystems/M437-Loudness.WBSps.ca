@@ -7,10 +7,11 @@
  */
 import type { DbfsView } from '../dbfs-view';
 
-import { GRID_LEVELS, LIME_DECIBELS, hintOf } from './grid-levels';
+import { GRID_LEVELS, LIME_DECIBELS, hintOf, standardLevels } from './grid-levels';
+import { LOUDNESS_STANDARDS } from './loudness-standards';
 
 /** The number of characters in the longest hint, with its brackets. Why: the left margin must hold it. */
-const LONGEST_HINT = Math.max(...GRID_LEVELS.map((level) => hintOf(level).length));
+const LONGEST_HINT = Math.max(...[...GRID_LEVELS, ...Object.values(LOUDNESS_STANDARDS).flatMap(standardLevels)].map((level) => hintOf(level).length));
 
 /** The geometry of one frame, in device pixels. Why: computeLayout gives it to each drawing step. */
 export interface ScopeLayout {

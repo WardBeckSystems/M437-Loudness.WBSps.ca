@@ -22,7 +22,7 @@ import { drawMosMarks } from './mos-marks';
 import { updateHudReadout, drawSignalLossWarning } from './hud-readout';
 import { drawSampleScope } from './sample-scope';
 import { alignVuZero } from './vu-align';
-import { isShown } from '../../../src/modules/visible-loop';
+import { framesPaused, isShown } from '../../../src/modules/visible-loop';
 
 /**
  * Renders one frame of the scope.
@@ -40,8 +40,9 @@ export function renderFrame(view: DbfsView, _model: XtmModel, levels: MeterFrame
   trackSignal(view, levels, live, now);
 
   view.push(live.liveLeft, live.liveRight, live.liveLufsMomentary, live.liveLufsShortTerm, live.livePhase, live.liveSum, live.liveDifference, live.liveLufsIntegrated);
-  // The history stays, so the scope shows the past when it shows again. Off screen, nothing is drawn.
-  if (!view.canvas || !isShown(view.canvas)) return;
+  // The history stays, so the scope shows the past when it shows again. Off screen, nothing is drawn; nor while the
+  // screen is dark (DARK, XTM issue 448: the frame loops are paused, the history goes on).
+  if (!view.canvas || !isShown(view.canvas) || framesPaused()) return;
 
   const width = view.width;
   const height = view.height;
